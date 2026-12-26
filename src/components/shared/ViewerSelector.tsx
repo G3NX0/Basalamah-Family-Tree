@@ -56,11 +56,18 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
         aria-haspopup="dialog"
         aria-label={`Sudut pandang: ${viewer ? viewer.nickname || viewer.fullName : "Belum dipilih"}. ${isOffline ? "Koneksi terputus" : `${onlineCount} sedang melihat`}`}
         onClick={() => setOpen((v) => !v)}
-        className="min-h-[44px] px-2.5 sm:px-3.5 py-1.5 rounded-[12px] bg-primary hud-whisper border border-font/10 text-font text-[13px] font-medium inline-flex items-center gap-2 hover:bg-surface-subtle transition-colors whitespace-nowrap"
+        className="min-h-[44px] px-2 sm:px-3.5 py-1.5 rounded-[12px] bg-primary hud-whisper border border-font/10 text-font text-[12.5px] sm:text-[13px] font-medium inline-flex items-center gap-1.5 sm:gap-2 hover:bg-surface-subtle transition-colors whitespace-nowrap"
       >
         <IconUsers size={15} className="text-on-surface-muted shrink-0 hidden sm:block" />
-        <span className="max-w-[92px] sm:max-w-[130px] truncate">
-          {viewer ? viewer.nickname || viewer.fullName : "Lihat sebagai"}
+        <span className="max-w-[54px] sm:max-w-[130px] truncate">
+          {viewer ? (
+            viewer.nickname || viewer.fullName
+          ) : (
+            <>
+              <span className="sm:hidden">Saya</span>
+              <span className="hidden sm:inline">Lihat sebagai</span>
+            </>
+          )}
         </span>
         <span className="h-4 w-px bg-font/14 shrink-0" aria-hidden="true" />
         <span className="inline-flex items-center gap-1.5 text-on-surface-muted tabular-nums">

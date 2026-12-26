@@ -39,7 +39,7 @@ interface CanvasInnerProps {
 }
 
 function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) {
-  const { fitView, setCenter, zoomIn, zoomOut } = useReactFlow();
+  const { setCenter, setViewport, zoomIn, zoomOut } = useReactFlow();
   const { zoom } = useViewport();
 
   const persons = useFamilyStore((s) => s.persons);
@@ -123,8 +123,23 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   );
 
   const fitAll = useCallback(() => {
-    void fitView({ padding: 0.24, duration: 360, maxZoom: 1.1 });
-  }, [fitView]);
+    if (!layout || layout.persons.length === 0) return;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+    const topPad = vw < 1024 ? 132 : 96;
+    const bottomPad = vw < 768 ? 92 : 96;
+    const sidePad = vw < 768 ? 20 : 48;
+    const availW = Math.max(100, vw - sidePad * 2);
+    const availH = Math.max(100, vh - topPad - bottomPad);
+    // Include 16px extra headroom above top row for kinship micro-tags
+    const minY = layout.bounds.minY - 18;
+    const treeW = Math.max(1, layout.bounds.maxX - layout.bounds.minX);
+    const treeH = Math.max(1, layout.bounds.maxY - minY);
+    const targetZoom = Math.max(0.22, Math.min(0.95, availW / treeW, availH / treeH));
+    const x = sidePad + (availW - treeW * targetZoom) / 2 - layout.bounds.minX * targetZoom;
+    const y = topPad + (availH - treeH * targetZoom) / 2 - minY * targetZoom;
+    void setViewport({ x, y, zoom: targetZoom }, { duration: 360 });
+  }, [layout, setViewport]);
 
   useEffect(() => {
     onControlsReady({
@@ -135,16 +150,29 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     });
   }, [fitAll, focusPerson, onControlsReady, zoomIn, zoomOut]);
 
-  // Fit once after initial layout calculation
+  // Fit once after initial layout calculation into exact HUD safe zone
   useEffect(() => {
     if (layout && layout.persons.length > 0 && !hasInitialFit.current) {
       hasInitialFit.current = true;
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+      const topPad = vw < 1024 ? 132 : 96;
+      const bottomPad = vw < 768 ? 92 : 96;
+      const sidePad = vw < 768 ? 20 : 48;
+      const availW = Math.max(100, vw - sidePad * 2);
+      const availH = Math.max(100, vh - topPad - bottomPad);
+      const minY = layout.bounds.minY - 18;
+      const treeW = Math.max(1, layout.bounds.maxX - layout.bounds.minX);
+      const treeH = Math.max(1, layout.bounds.maxY - minY);
+      const targetZoom = Math.max(0.22, Math.min(0.95, availW / treeW, availH / treeH));
+      const x = sidePad + (availW - treeW * targetZoom) / 2 - layout.bounds.minX * targetZoom;
+      const y = topPad + (availH - treeH * targetZoom) / 2 - minY * targetZoom;
       const timer = window.setTimeout(() => {
-        void fitView({ padding: 0.22, duration: 0, maxZoom: 0.96 });
-      }, 60);
+        void setViewport({ x, y, zoom: targetZoom }, { duration: 0 });
+      }, 40);
       return () => window.clearTimeout(timer);
     }
-  }, [layout, fitView]);
+  }, [layout, setViewport]);
 
   // Search Spotlight auto-pan with 220ms debounce
   const activeMatchId = searchMatchIds[activeMatchIndex] ?? null;
@@ -434,6 +462,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   return (
     <div className="w-full h-full infinity-canvas-bg">
       <ReactFlow
+        className="light"
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}

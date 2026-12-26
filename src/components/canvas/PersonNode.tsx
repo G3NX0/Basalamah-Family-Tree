@@ -76,7 +76,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         e.stopPropagation();
         onQuickAdd(person.id, relation);
       }}
-      className={`nodrag nopan absolute ${posClass} w-11 h-11 flex items-center justify-center z-20 transition-opacity duration-150 ${
+      className={`nodrag nopan pointer-events-auto absolute ${posClass} w-11 h-11 flex items-center justify-center z-20 transition-opacity duration-150 ${
         isSelected
           ? "opacity-100"
           : "opacity-0 group-hover/node:opacity-100 focus:opacity-100"
@@ -137,7 +137,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         onClick={() => onSelect(person.id)}
         onKeyDown={handleKeyDown}
         style={matchRing}
-        className={`nodrag w-full h-full px-3 pt-3.5 pb-2.5 rounded-[12px] bg-primary tile-whisper ${borderClass} ${
+        className={`nodrag pointer-events-auto w-full h-full px-3 pt-3.5 pb-2.5 rounded-[12px] bg-primary tile-whisper ${borderClass} ${
           isActiveSearchMatch ? "spotlight-active-ripple" : ""
         } flex flex-col items-center justify-center text-center gap-2 hover:border-font/25 transition-colors duration-150 cursor-pointer`}
       >

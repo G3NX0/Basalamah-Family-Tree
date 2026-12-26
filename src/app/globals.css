@@ -2,6 +2,8 @@
 @import "@xyflow/react/dist/style.css";
 
 :root {
+  color-scheme: light;
+
   /* Strict 3-Color Rule: Alabaster, Deep Obsidian, Heritage Terracotta */
   --c-surface: #FFFFFF;
   --c-ink: #111315;
@@ -13,7 +15,12 @@
   --color-font: var(--c-ink);
 
   /* Ultra-clean solid infinity canvas backdrop (3% ink over pure white) */
-  --canvas-bg: color-mix(in srgb, #FFFFFF 97%, #111315 3%);
+  --canvas-bg: #F8F8F9;
+
+  /* Force React Flow into pure alabaster light canvas */
+  --xy-background-color: #F8F8F9;
+  --xy-background-color-default: #F8F8F9;
+  --xy-node-background-color-default: transparent;
 
   /* Whisper elevation for white tiles on alabaster infinity space */
   --tile-elevation: 0 1px 2px rgba(17, 19, 21, 0.04);
@@ -137,6 +144,11 @@
 }
 
 /* React Flow overrides for clean borderless infinite space */
+.react-flow {
+  background-color: #F8F8F9 !important;
+  --xy-background-color: #F8F8F9 !important;
+  --xy-background-color-default: #F8F8F9 !important;
+}
 .react-flow__pane {
   cursor: grab;
 }
@@ -148,6 +160,10 @@
   background: transparent !important;
   padding: 0 !important;
   box-shadow: none !important;
+}
+.react-flow__node-person {
+  pointer-events: auto !important;
+  cursor: pointer;
 }
 .react-flow__node.selected {
   box-shadow: none !important;
