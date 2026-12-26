@@ -1,0 +1,146 @@
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
+import { FamilyCanvas } from "@/components/canvas/FamilyCanvas";
+import { DirectoryView } from "@/components/directory/DirectoryView";
+import { MemberDetailPanel } from "@/components/panel/MemberDetailPanel";
+import { QuickAddModal } from "@/components/panel/QuickAddModal";
+import { FloatingBottomDock } from "./FloatingBottomDock";
+import { FloatingTopBar } from "./FloatingTopBar";
+import { UndoToast } from "./UndoToast";
+import { executeUndoAction } from "@/actions/undo.actions";
+import { useRealtimeSync } from "@/hooks/use-realtime-sync";
+import { useFamilyStore } from "@/store/use-family-store";
+import type { BroadcastPayload, FamilyGraph, StorageMode } from "@/types/family";
+import { useState } from "react";
+
+interface FamilyWorkspaceProps {
+  initialGraph: FamilyGraph;
+  storageMode: StorageMode;
+}
+
+export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspaceProps) {
+  const hydrate = useFamilyStore((s) => s.hydrate);
+  const initClientPreferences = useFamilyStore((s) => s.initClientPreferences);
+  const viewMode = useFamilyStore((s) => s.viewMode);
+  const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
+  const personsCount = useFamilyStore((s) => s.persons.length);
+  const requestFocusPerson = useFamilyStore((s) => s.requestFocusPerson);
+  const replaceGraph = useFamilyStore((s) => s.replaceGraph);
+  const popUndo = useFamilyStore((s) => s.popUndo);
+  const showToast = useFamilyStore((s) => s.showToast);
+
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [zoom, setZoom] = useState(1);
+
+  const canvasApiRef = useRef<{
+    zoomIn: () => void;
+    zoomOut: () => void;
+    fitAll: () => void;
+    focusPerson: (personId: string) => void;
+  } | null>(null);
+
+  useEffect(() => {
+    hydrate(initialGraph, storageMode);
+    initClientPreferences();
+    setIsHydrated(true);
+  }, [hydrate, initClientPreferences, initialGraph, storageMode]);
+
+  const { emitLocalDelta } = useRealtimeSync();
+
+  const handleDelta = useCallback(
+    (delta: BroadcastPayload) => {
+      emitLocalDelta(delta);
+    },
+    [emitLocalDelta]
+  );
+
+  const handleControlsReady = useCallback(
+    (api: {
+      zoomIn: () => void;
+      zoomOut: () => void;
+      fitAll: () => void;
+      focusPerson: (personId: string) => void;
+    }) => {
+      canvasApiRef.current = api;
+    },
+    []
+  );
+
+  const handleUndo = useCallback(
+    async (explicitChangeLogId?: string) => {
+      const targetId = explicitChangeLogId ?? popUndo()?.changeLogId;
+      if (!targetId) {
+        showToast({ message: "Tidak ada aksi yang bisa diurungkan." });
+        return;
+      }
+      const res = await executeUndoAction(targetId);
+      if (!res.ok) {
+        showToast({ message: res.error, tone: "error" });
+        return;
+      }
+      replaceGraph(res.graph);
+      handleDelta(res.delta);
+      showToast({ message: res.restoredLabel });
+    },
+    [handleDelta, popUndo, replaceGraph, showToast]
+  );
+
+  const handleFocusMe = useCallback(() => {
+    if (!viewerPersonId) {
+      showToast({
+        message: "Pilih nama Anda di menu 'Lihat sebagai' di kanan atas.",
+      });
+      return;
+    }
+    requestFocusPerson(viewerPersonId);
+  }, [requestFocusPerson, showToast, viewerPersonId]);
+
+  return (
+    <div className="relative w-full h-[100dvh] bg-primary overflow-hidden">
+      <FloatingTopBar />
+
+      {viewMode === "canvas" ? (
+        <main className="w-full h-full">
+          {!isHydrated && personsCount === 0 && initialGraph.persons.length > 0 ? (
+            <div
+              role="status"
+              aria-label="Memuat kanvas silsilah"
+              className="w-full h-full canvas-dot-surface flex flex-col items-center justify-center gap-8 p-6"
+            >
+              <div className="w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
+              <div className="flex flex-col sm:flex-row gap-6">
+                <div className="w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
+                <div className="hidden sm:block w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
+              </div>
+            </div>
+          ) : (
+            <FamilyCanvas
+              onZoomChange={setZoom}
+              onControlsReady={handleControlsReady}
+            />
+          )}
+        </main>
+      ) : (
+        <div className="w-full h-full overflow-y-auto">
+          <DirectoryView />
+        </div>
+      )}
+
+      {viewMode === "canvas" && (
+        <FloatingBottomDock
+          zoom={zoom}
+          onZoomIn={() => canvasApiRef.current?.zoomIn()}
+          onZoomOut={() => canvasApiRef.current?.zoomOut()}
+          onFitAll={() => canvasApiRef.current?.fitAll()}
+          onFocusMe={handleFocusMe}
+          onUndo={() => void handleUndo()}
+        />
+      )}
+
+      <MemberDetailPanel onDelta={handleDelta} />
+      <QuickAddModal onDelta={handleDelta} />
+      <UndoToast onUndo={(id) => void handleUndo(id)} />
+    </div>
+  );
+}

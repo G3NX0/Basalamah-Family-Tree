@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  /* Strict 3-Color Rule (DESIGN.md) */
+  --color-primary: #FAF8F4;
+  --color-secondary: #264A3B;
+  --color-font: #141917;
+
+  /* Derived opacity variants (never add colors outside the 3 core tokens) */
+  --ink-100: #141917;
+  --ink-72: rgba(20, 25, 23, 0.72);
+  --ink-60: rgba(20, 25, 23, 0.60);
+  --ink-25: rgba(20, 25, 23, 0.25);
+  --ink-20: rgba(20, 25, 23, 0.20);
+  --ink-16: rgba(20, 25, 23, 0.16);
+  --ink-06: rgba(20, 25, 23, 0.06);
+
+  --accent-100: #264A3B;
+  --accent-18: rgba(38, 74, 59, 0.18);
+  --accent-25: rgba(38, 74, 59, 0.25);
+  --accent-08: rgba(38, 74, 59, 0.08);
+
+  --canvas-bg: #FAF8F4;
+
+  /* Function-specific border radii */
+  --radius-badge: 4px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-avatar: 9999px;
+}
+
+@theme inline {
+  --color-primary: #FAF8F4;
+  --color-on-primary: #141917;
+  --color-secondary: #264A3B;
+  --color-on-secondary: #FAF8F4;
+  --color-font: #141917;
+  --color-surface: #FAF8F4;
+  --color-on-surface: #141917;
+  --color-on-surface-muted: #545755;
+  --color-on-surface-subtle: #696B69;
+  --color-surface-subtle: #ECEBE7;
+  --color-outline: #D5D4D1;
+
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --font-headline: var(--font-newsreader), Georgia, serif;
+  --font-body: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    width: 100%;
+    background-color: var(--color-primary);
+    color: var(--color-font);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* Antislop R-39: explicit cursor feedback on interactive controls */
+  a[href]:not([aria-disabled="true"]),
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Antislop R-32: consistent visible keyboard focus ring */
+  :focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+}
+
+.font-display-editorial {
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Search Spotlight: ONE-SHOT focus ripple (600ms, never loops) */
+@keyframes spotlight-ripple {
+  0% {
+    box-shadow: 0 0 0 0 rgba(38, 74, 59, 0.34);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(38, 74, 59, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 4px rgba(38, 74, 59, 0.18);
+  }
+}
+
+.spotlight-active-ripple {
+  animation: spotlight-ripple 600ms ease-out 1 forwards;
+}
+
+/* Subtle dot canvas surface matching DESIGN.md */
+.canvas-dot-surface {
+  background-color: var(--color-primary);
+  background-image: radial-gradient(rgba(20, 25, 23, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* React Flow overrides to keep Strict 3-Color Rule and remove default chrome */
+.react-flow__pane {
+  cursor: grab;
+}
+.react-flow__pane:active {
+  cursor: grabbing;
+}
+.react-flow__node {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.react-flow__node.selected {
+  box-shadow: none !important;
+}
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+.react-flow__attribution {
+  display: none !important;
+}
+
+/* Antislop R-39: respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-active-ripple {
+    animation: none !important;
+    box-shadow: 0 0 0 4px rgba(38, 74, 59, 0.18) !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
