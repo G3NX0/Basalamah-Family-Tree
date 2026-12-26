@@ -104,10 +104,10 @@ export function FloatingTopBar() {
     <header className="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2 pointer-events-none">
       {/* Row 1 (Mobile 1-row slim HUD) / Island 1 (Desktop Left): Brand + Switcher (HUD blur 1 of 2) */}
       <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full lg:w-auto min-w-0">
-        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 pl-2.5 sm:pl-3 pr-1 sm:pr-1.5 py-1 rounded-[12px] bg-primary/92 backdrop-blur-sm border border-font/10 hud-whisper min-w-0">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 pl-2 sm:pl-3 pr-1 sm:pr-1.5 py-1 rounded-[12px] bg-primary/92 backdrop-blur-sm border border-font/10 hud-whisper min-w-0 shrink">
           <div className="flex items-center gap-1.5 sm:gap-2 pr-1.5 sm:pr-2.5 border-r hairline-divider shrink-0">
             <IconTree size={17} className="hidden sm:block text-secondary shrink-0" />
-            <h1 className="font-display-editorial text-[14.5px] sm:text-[18px] font-semibold tracking-[-0.02em] text-font whitespace-nowrap">
+            <h1 className="font-display-editorial text-[13.5px] sm:text-[18px] font-semibold tracking-[-0.02em] text-font whitespace-nowrap">
               Basalamah<span className="hidden sm:inline font-normal text-on-surface-muted"> Silsilah</span>
             </h1>
           </div>
@@ -120,7 +120,7 @@ export function FloatingTopBar() {
               type="button"
               aria-pressed={isCanvas}
               onClick={() => setViewMode("canvas")}
-              className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 rounded-[6px] text-[12px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 rounded-[6px] text-[11.5px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
                 isCanvas
                   ? "bg-primary text-font border border-font/14"
                   : "text-on-surface-muted hover:text-font border border-transparent"
@@ -132,7 +132,7 @@ export function FloatingTopBar() {
               type="button"
               aria-pressed={!isCanvas}
               onClick={() => setViewMode("directory")}
-              className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 rounded-[6px] text-[12px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 rounded-[6px] text-[11.5px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
                 !isCanvas
                   ? "bg-primary text-font border border-font/14"
                   : "text-on-surface-muted hover:text-font border border-transparent"
@@ -152,7 +152,7 @@ export function FloatingTopBar() {
             aria-expanded={showMobileSearchRow}
             aria-label={showMobileSearchRow ? "Tutup pencarian" : "Cari anggota"}
             title="Cari anggota"
-            className={`w-[38px] h-[44px] rounded-[12px] hud-whisper border flex items-center justify-center transition-colors ${
+            className={`w-[36px] h-[44px] rounded-[12px] hud-whisper border flex items-center justify-center transition-colors ${
               showMobileSearchRow
                 ? "bg-secondary text-on-secondary border-secondary"
                 : "bg-primary text-font border-font/10 hover:bg-surface-subtle"
@@ -166,7 +166,7 @@ export function FloatingTopBar() {
             onClick={toggleTheme}
             aria-label={themeToggleLabel}
             title={themeToggleLabel}
-            className="w-[38px] h-[44px] rounded-[12px] bg-primary hud-whisper border border-font/10 flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
+            className="w-[36px] h-[44px] rounded-[12px] bg-primary hud-whisper border border-font/10 flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
           >
             {theme === "dark" ? <IconSun size={15} /> : <IconMoon size={15} />}
           </button>

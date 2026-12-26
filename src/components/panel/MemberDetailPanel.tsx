@@ -154,7 +154,7 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
       aria-label={`Detail ${person.fullName}`}
       className={`fixed z-40 bg-primary hud-whisper border border-font/10 flex flex-col overflow-hidden transition-all duration-200
         left-0 right-0 bottom-0 rounded-t-[16px]
-        max-lg:[@media(max-height:520px)]:left-auto max-lg:[@media(max-height:520px)]:top-[68px] max-lg:[@media(max-height:520px)]:right-3 max-lg:[@media(max-height:520px)]:bottom-3 max-lg:[@media(max-height:520px)]:w-[320px] max-lg:[@media(max-height:520px)]:h-auto max-lg:[@media(max-height:520px)]:rounded-[12px]
+        max-lg:[@media(max-height:520px)]:left-auto max-lg:[@media(max-height:520px)]:top-[78px] max-lg:[@media(max-height:520px)]:right-3 max-lg:[@media(max-height:520px)]:bottom-3 max-lg:[@media(max-height:520px)]:w-[320px] max-lg:[@media(max-height:520px)]:h-auto max-lg:[@media(max-height:520px)]:rounded-[12px]
         lg:rounded-[12px] lg:left-auto lg:top-[76px] lg:right-5 lg:bottom-5 lg:w-[376px]
         ${expandedMobile ? "h-[90dvh]" : "h-[62dvh]"} lg:h-auto`}
     >
