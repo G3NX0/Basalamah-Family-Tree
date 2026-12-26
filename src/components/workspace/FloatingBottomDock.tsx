@@ -41,8 +41,10 @@ export function FloatingBottomDock({
 
   return (
     <div
-      className={`fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[calc(100vw-24px)] ${
-        selectedPersonId ? "max-lg:[@media(min-height:521px)]:hidden" : ""
+      className={`fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[calc(100vw-24px)] transition-[left] duration-200 ease-out ${
+        selectedPersonId
+          ? "max-lg:[@media(min-height:521px)]:hidden lg:left-[calc(50%-188px)]"
+          : ""
       }`}
     >
       {/* HUD blur 2 of 2 */}

@@ -223,13 +223,13 @@ export function MemberDetailView({
           </div>
         </div>
 
-        {/* Anti-overflow horizontal kinship breadcrumb rail (elder-first) */}
+        {/* Anti-overflow kinship breadcrumb rail (elder-first, wraps cleanly) */}
         {orderedBreadcrumbIds.length > 1 && (
           <nav
             aria-label="Jalur kekerabatan"
-            className="overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5"
+            className="py-0.5"
           >
-            <ol className="inline-flex items-center gap-1 whitespace-nowrap text-[12.5px]">
+            <ol className="flex flex-wrap items-center gap-1 text-[12.5px]">
               {orderedBreadcrumbIds.map((pid, idx) => {
                 const node = personById.get(pid);
                 if (!node) return null;

@@ -19,7 +19,7 @@ interface LocalDbFile {
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "family-tree.json");
 
-function createSeedData(): LocalDbFile {
+export function createSeedData(): LocalDbFile {
   const now = new Date().toISOString();
   const id = (n: string) => `00000000-0000-4000-8000-${n.padStart(12, "0")}`;
 
