@@ -25,6 +25,7 @@ export interface PersonNodeData extends Record<string, unknown> {
   isViewer: boolean;
   kinshipLabel: string | null;
   isCompactZoom: boolean;
+  isGhost?: boolean;
   portalLinks: PortalSpouseLink[];
   onSelect: (personId: string) => void;
   onFocusPerson: (personId: string) => void;
@@ -45,6 +46,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     isViewer,
     kinshipLabel,
     isCompactZoom,
+    isGhost = false,
     portalLinks,
     onSelect,
     onFocusPerson,
@@ -60,6 +62,8 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     ? "border-2 border-secondary"
     : isInKinshipPath
     ? "border border-secondary"
+    : isGhost
+    ? "border border-dashed border-secondary/60"
     : !person.isAlive
     ? "border border-dashed border-font/22"
     : "border border-font/10";
@@ -106,7 +110,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     </button>
   );
 
-  const badgeText = isViewer ? "Anda" : kinshipLabel;
+  const badgeText = isGhost ? "Pasangan ↗" : isViewer ? "Anda" : kinshipLabel;
 
   return (
     <div
@@ -184,8 +188,8 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         </div>
       </div>
 
-      {/* Cross-branch / cross-generation marriage portal badges */}
-      {portalLinks.length > 0 && !isDimmed && !isCompactZoom && (
+      {/* Cross-branch marriage portal badge (shown only on original Gen 3 card, never overlapping '-' button) */}
+      {!isGhost && portalLinks.length > 0 && !isDimmed && !isCompactZoom && (
         <div className="nodrag nopan pointer-events-auto absolute -bottom-7 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 whitespace-nowrap">
           {portalLinks.map((link) => (
             <button
@@ -204,8 +208,8 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         </div>
       )}
 
-      {/* Contextual '+' quick-add handles (44x44px touch target) */}
-      {!isDimmed && (
+      {/* Contextual '+' quick-add handles (44x44px touch target, hidden on ghost mirror cards) */}
+      {!isDimmed && !isGhost && (
         <>
           {quickAddBtn("parent", "Tambah Orang Tua", "-top-6 left-1/2 -translate-x-1/2")}
           {quickAddBtn("spouse", "Tambah Pasangan", "top-1/2 -right-6 -translate-y-1/2")}

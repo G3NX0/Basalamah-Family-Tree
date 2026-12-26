@@ -119,7 +119,9 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     const map = new Map<string, { x: number; y: number }>();
     if (!layout) return map;
     for (const p of layout.persons) {
-      map.set(p.person.id, { x: p.x, y: p.y });
+      if (!p.isGhost) {
+        map.set(p.person.id, { x: p.x, y: p.y });
+      }
     }
     return map;
   }, [layout]);
@@ -363,7 +365,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     };
     for (const u of visibleGraph.unions) {
       if (!portalUnionSet.has(u.id) || !u.partner2Id) continue;
-      pushLink(u.partner1Id, u.partner2Id);
+      // Only show bottom portal link on partner2 (original card); partner1 already has the side-by-side ghost spouse card!
       pushLink(u.partner2Id, u.partner1Id);
     }
     return map;
@@ -373,11 +375,12 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     if (!layout) return [];
     const personNodes: PersonFlowNode[] = layout.persons.map((item) => {
       const p = item.person;
-      const isSelected = selectedPersonId === p.id;
-      const isSearchMatch = isSearchActive && searchMatchSet.has(p.id);
+      const isGhost = Boolean(item.isGhost);
+      const isSelected = !isGhost && selectedPersonId === p.id;
+      const isSearchMatch = !isGhost && isSearchActive && searchMatchSet.has(p.id);
       const isActiveSearchMatch = isSearchMatch && activeMatchId === p.id;
       return {
-        id: p.id,
+        id: item.nodeId,
         type: "person",
         position: { x: item.x, y: item.y },
         draggable: false,
@@ -391,11 +394,17 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           isActiveSearchMatch,
           rippleNonce,
           isInKinshipPath: pathPersonSet.has(p.id),
-          isViewer: activePovId === p.id,
+          isViewer: !isGhost && activePovId === p.id,
           kinshipLabel: kinshipLabelsByPersonId.get(p.id) ?? null,
           isCompactZoom,
-          portalLinks: portalLinksByPersonId.get(p.id) ?? [],
-          onSelect: handleSelectNode,
+          isGhost,
+          portalLinks: isGhost ? [] : (portalLinksByPersonId.get(p.id) ?? []),
+          onSelect: isGhost
+            ? (targetId: string) => {
+                selectPerson(targetId, "view");
+                focusPerson(targetId);
+              }
+            : handleSelectNode,
           onFocusPerson: (id: string) => {
             selectPerson(id, "view");
             focusPerson(id);
@@ -458,13 +467,17 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
 
   const edges: Edge[] = useMemo(() => {
     if (!layout) return [];
-    const personPos = new Map(layout.persons.map((p) => [p.person.id, p]));
+    const personPos = new Map(layout.persons.map((p) => [p.nodeId, p]));
     const out: LineageFlowEdge[] = [];
 
     for (const uItem of layout.unions) {
       const u = uItem.union;
+      const p2Key =
+        u.partner2Id && portalUnionSet.has(u.id)
+          ? `ghost:${u.id}:${u.partner2Id}`
+          : u.partner2Id;
       const p1 = personPos.get(u.partner1Id);
-      const p2 = u.partner2Id ? personPos.get(u.partner2Id) : undefined;
+      const p2 = p2Key ? personPos.get(p2Key) : undefined;
       const isActive = pathUnionSet.has(u.id);
       const isDashed = u.status === "DIVORCED" || u.status === "WIDOWED";
       const touchesMatch =
@@ -472,10 +485,10 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         Boolean(u.partner2Id && searchMatchSet.has(u.partner2Id));
       const isDimmed = isSearchActive && !touchesMatch;
 
-      if (p1 && p2 && !portalUnionSet.has(u.id)) {
+      if (p1 && p2 && p2Key) {
         const p1Left = p1.x <= p2.x;
-        const leftId = p1Left ? u.partner1Id : u.partner2Id!;
-        const rightId = p1Left ? u.partner2Id! : u.partner1Id;
+        const leftId = p1Left ? u.partner1Id : p2Key;
+        const rightId = p1Left ? p2Key : u.partner1Id;
 
         out.push({
           id: `e-m1:${u.id}`,

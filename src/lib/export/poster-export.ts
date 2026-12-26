@@ -116,7 +116,7 @@ export function buildFamilyPosterSvg(
     year: "numeric",
   })}`;
 
-  const personPos = new Map(layout.persons.map((p) => [p.person.id, p]));
+  const personPos = new Map(layout.persons.map((p) => [p.nodeId, p]));
   const unionPos = new Map(layout.unions.map((u) => [u.union.id, u]));
   const portalUnionSet = new Set(layout.portalUnionIds ?? []);
 
@@ -148,13 +148,17 @@ export function buildFamilyPosterSvg(
   // Lineage edges (marriage + orthogonal parent-child)
   for (const uItem of layout.unions) {
     const u = uItem.union;
+    const p2Key =
+      u.partner2Id && portalUnionSet.has(u.id)
+        ? `ghost:${u.id}:${u.partner2Id}`
+        : u.partner2Id;
     const p1 = personPos.get(u.partner1Id);
-    const p2 = u.partner2Id ? personPos.get(u.partner2Id) : undefined;
+    const p2 = p2Key ? personPos.get(p2Key) : undefined;
     const ux = uItem.x + LAYOUT_CONSTANTS.UNION_SIZE / 2 + offsetX;
     const uy = uItem.y + LAYOUT_CONSTANTS.UNION_SIZE / 2 + offsetY;
     const dash = u.status === "DIVORCED" || u.status === "WIDOWED" ? ' stroke-dasharray="4 4"' : "";
 
-    if (p1 && p2 && !portalUnionSet.has(u.id)) {
+    if (p1 && p2) {
       const p1Left = p1.x <= p2.x;
       const left = p1Left ? p1 : p2;
       const right = p1Left ? p2 : p1;

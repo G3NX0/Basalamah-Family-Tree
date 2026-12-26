@@ -6,12 +6,15 @@ import { compareByBirthDate } from "@/lib/utils/date-format";
 import type { FamilyGraph, PersonRecord, UnionRecord } from "@/types/family";
 
 export interface PositionedPerson {
+  nodeId: string;
   person: PersonRecord;
   x: number;
   y: number;
   width: number;
   height: number;
   generationRank: number;
+  isGhost?: boolean;
+  mirrorFromUnionId?: string;
 }
 
 export interface PositionedUnion {
@@ -36,7 +39,7 @@ const elk = new ELK();
 
 interface UnionCluster {
   id: string;
-  members: PersonRecord[];
+  members: Array<{ nodeId: string; person: PersonRecord; isGhost?: boolean; unionId?: string }>;
   unions: UnionRecord[];
   rank: number;
   width: number;
@@ -122,11 +125,39 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
 
     const clusterId = `cluster:${orderedMembers.map((m) => m.id).join("_")}`;
     const memberSet = new Set(orderedMembers.map((m) => m.id));
+    const memberEntries: Array<{ nodeId: string; person: PersonRecord; isGhost?: boolean; unionId?: string }> =
+      orderedMembers.map((m) => ({ nodeId: m.id, person: m }));
+
+    // Attach ghost/mirror spouse cards for cross-branch portal unions where this member is partner1,
+    // so husband & wife always appear clearly side-by-side with interlocking wedding rings.
+    const portalUnionsHere = graph.unions.filter(
+      (u) =>
+        u.partner2Id &&
+        portalUnionSet.has(u.id) &&
+        memberSet.has(u.partner1Id) &&
+        personById.has(u.partner2Id)
+    );
+    for (const pu of portalUnionsHere) {
+      const spouse = personById.get(pu.partner2Id!)!;
+      const ghostNodeId = `ghost:${pu.id}:${spouse.id}`;
+      // Place ghost spouse immediately to the right of partner1
+      const p1Idx = memberEntries.findIndex((e) => e.nodeId === pu.partner1Id);
+      const insertAt = p1Idx !== -1 ? p1Idx + 1 : memberEntries.length;
+      memberEntries.splice(insertAt, 0, {
+        nodeId: ghostNodeId,
+        person: spouse,
+        isGhost: true,
+        unionId: pu.id,
+      });
+    }
+
     const memberOffsets = new Map<string, number>();
 
-    orderedMembers.forEach((m, index) => {
-      memberOffsets.set(m.id, index * (NODE_WIDTH + COUPLE_GAP));
-      personToCluster.set(m.id, clusterId);
+    memberEntries.forEach((m, index) => {
+      memberOffsets.set(m.nodeId, index * (NODE_WIDTH + COUPLE_GAP));
+      if (!m.isGhost) {
+        personToCluster.set(m.nodeId, clusterId);
+      }
     });
 
     const clusterUnions = graph.unions.filter((u) => {
@@ -138,14 +169,17 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
 
     const unionOffsets = new Map<string, number>();
     for (const u of clusterUnions) {
+      const partner2NodeKey =
+        u.partner2Id && portalUnionSet.has(u.id)
+          ? `ghost:${u.id}:${u.partner2Id}`
+          : u.partner2Id;
       if (
-        u.partner2Id &&
-        !portalUnionSet.has(u.id) &&
+        partner2NodeKey &&
         memberOffsets.has(u.partner1Id) &&
-        memberOffsets.has(u.partner2Id)
+        memberOffsets.has(partner2NodeKey)
       ) {
         const x1 = memberOffsets.get(u.partner1Id)!;
-        const x2 = memberOffsets.get(u.partner2Id)!;
+        const x2 = memberOffsets.get(partner2NodeKey)!;
         const left = Math.min(x1, x2);
         const right = Math.max(x1, x2);
         const midpoint = (left + NODE_WIDTH + right) / 2;
@@ -157,14 +191,14 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     }
 
     const width =
-      orderedMembers.length * NODE_WIDTH +
-      Math.max(0, orderedMembers.length - 1) * COUPLE_GAP;
+      memberEntries.length * NODE_WIDTH +
+      Math.max(0, memberEntries.length - 1) * COUPLE_GAP;
 
     const clusterRank = Math.max(...orderedMembers.map((m) => ranks.get(m.id) ?? 0));
 
     clusters.set(clusterId, {
       id: clusterId,
-      members: orderedMembers,
+      members: memberEntries,
       unions: clusterUnions,
       rank: clusterRank,
       width,
@@ -173,13 +207,17 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     });
   }
 
-  // Sort parent-child edges deterministically by birthOrder then birthDate
+  // Sort parent-child edges: oldest first by birth date when known, else birthOrder
   const sortedPc = [...graph.parentChild].sort((a, b) => {
+    const pa = personById.get(a.childId);
+    const pb = personById.get(b.childId);
+    if (pa && pb && pa.birthYear !== null && pb.birthYear !== null) {
+      const byDate = compareByBirthDate(pa, pb);
+      if (byDate !== 0) return byDate;
+    }
     const oa = a.birthOrder ?? Number.MAX_SAFE_INTEGER;
     const ob = b.birthOrder ?? Number.MAX_SAFE_INTEGER;
     if (oa !== ob) return oa - ob;
-    const pa = personById.get(a.childId);
-    const pb = personById.get(b.childId);
     if (pa && pb) return compareByBirthDate(pa, pb);
     return a.id.localeCompare(b.id);
   });
@@ -279,15 +317,18 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     const base = clusterPositions.get(cluster.id) ?? { x: 0, y: 0 };
 
     for (const member of cluster.members) {
-      const x = base.x + (cluster.memberOffsets.get(member.id) ?? 0);
+      const x = base.x + (cluster.memberOffsets.get(member.nodeId) ?? 0);
       const y = base.y;
       positionedPersons.push({
-        person: member,
+        nodeId: member.nodeId,
+        person: member.person,
         x,
         y,
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
-        generationRank: ranks.get(member.id) ?? 0,
+        generationRank: ranks.get(member.person.id) ?? 0,
+        isGhost: member.isGhost,
+        mirrorFromUnionId: member.unionId,
       });
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);
@@ -296,11 +337,7 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     }
 
     for (const union of cluster.unions) {
-      const isPair = Boolean(
-        union.partner2Id &&
-          !portalUnionSet.has(union.id) &&
-          personById.has(union.partner2Id)
-      );
+      const isPair = Boolean(union.partner2Id && personById.has(union.partner2Id));
       const ux = base.x + (cluster.unionOffsets.get(union.id) ?? NODE_WIDTH / 2 - UNION_SIZE / 2);
       const uy = isPair ? base.y + NODE_HEIGHT / 2 - UNION_SIZE / 2 : base.y + NODE_HEIGHT - UNION_SIZE / 2;
       positionedUnions.push({

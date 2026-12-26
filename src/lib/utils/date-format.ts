@@ -66,7 +66,7 @@ export function formatLifespan(
     }
     if (death) return `Wafat ${death}`;
     if (birth) return `${birth} - Wafat`;
-    return "Telah berpulang";
+    return "Wafat";
   }
   return birth ?? "Tanggal belum diisi";
 }
