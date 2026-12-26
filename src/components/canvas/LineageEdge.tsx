@@ -47,7 +47,7 @@ function LineageEdgeComponent({
           offset: 18,
         });
 
-  const stroke = isActive ? "#A8461E" : "rgba(17, 19, 21, 0.18)";
+  const stroke = isActive ? "#A8461E" : "rgba(17, 19, 21, 0.24)";
 
   return (
     <BaseEdge

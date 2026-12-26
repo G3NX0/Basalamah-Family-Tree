@@ -14,12 +14,12 @@
   --color-secondary: var(--c-accent);
   --color-font: var(--c-ink);
 
-  /* Ultra-clean solid infinity canvas backdrop (3% ink over pure white) */
-  --canvas-bg: #F8F8F9;
+  /* Warm soft alabaster infinity canvas backdrop */
+  --canvas-bg: #F5F3EF;
 
-  /* Force React Flow into pure alabaster light canvas */
-  --xy-background-color: #F8F8F9;
-  --xy-background-color-default: #F8F8F9;
+  /* Force React Flow into warm alabaster light canvas */
+  --xy-background-color: #F5F3EF;
+  --xy-background-color-default: #F5F3EF;
   --xy-node-background-color-default: transparent;
 
   /* Whisper elevation for white tiles on alabaster infinity space */
@@ -145,9 +145,9 @@
 
 /* React Flow overrides for clean borderless infinite space */
 .react-flow {
-  background-color: #F8F8F9 !important;
-  --xy-background-color: #F8F8F9 !important;
-  --xy-background-color-default: #F8F8F9 !important;
+  background-color: #F5F3EF !important;
+  --xy-background-color: #F5F3EF !important;
+  --xy-background-color-default: #F5F3EF !important;
 }
 .react-flow__pane {
   cursor: grab;

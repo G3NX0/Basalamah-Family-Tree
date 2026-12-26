@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Background,
+  BackgroundVariant,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -478,7 +480,14 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         zoomOnPinch
         preventScrolling
         proOptions={{ hideAttribution: true }}
-      />
+      >
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={28}
+          size={1.25}
+          color="rgba(17, 19, 21, 0.09)"
+        />
+      </ReactFlow>
     </div>
   );
 }
