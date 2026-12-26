@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { IconClose } from "@/components/icons/Icons";
 import { useAnimatedUnmount } from "@/hooks/use-animated-unmount";
+import { computeGenerationRanks } from "@/lib/kinship/generation-rank";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { useFamilyStore } from "@/store/use-family-store";
 
@@ -67,6 +68,16 @@ export function KinshipCompareModal() {
     if (!personAId || !personBId) return null;
     return findKinship(personBId, personAId, graph, kinshipLocale);
   }, [personAId, personBId, graph, kinshipLocale]);
+
+  const ranks = useMemo(() => computeGenerationRanks(graph), [graph]);
+
+  const orderedPathIds = useMemo(() => {
+    if (!aToB || aToB.pathPersonIds.length <= 1) return [];
+    const ids = aToB.pathPersonIds;
+    const firstRank = ranks.get(ids[0]) ?? 0;
+    const lastRank = ranks.get(ids[ids.length - 1]) ?? 0;
+    return firstRank > lastRank ? [...ids].reverse() : ids;
+  }, [aToB, ranks]);
 
   if (!mounted) return null;
 
@@ -181,23 +192,24 @@ export function KinshipCompareModal() {
                 </div>
               </div>
 
-              {aToB.pathPersonIds.length > 1 && (
+              {orderedPathIds.length > 1 && (
                 <nav
                   aria-label="Jalur hubungan"
                   className="overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5"
                 >
                   <ol className="inline-flex items-center gap-1 whitespace-nowrap text-[12.5px]">
-                    {aToB.pathPersonIds.map((pid, idx) => {
+                    {orderedPathIds.map((pid, idx) => {
                       const node = personById.get(pid);
                       if (!node) return null;
                       const shortName =
                         node.nickname?.trim() || node.fullName.split(" ")[0];
-                      const isEnd = idx === aToB.pathPersonIds.length - 1;
+                      const isEnd = idx === orderedPathIds.length - 1;
+                      const isTarget = pid === personBId;
                       return (
                         <li key={`${pid}-${idx}`} className="inline-flex items-center gap-1">
                           <span
                             className={`px-2 py-0.5 rounded-[4px] border ${
-                              isEnd
+                              isTarget
                                 ? "bg-secondary text-on-secondary border-secondary font-medium"
                                 : "bg-btn-surface text-font border-font/12"
                             }`}

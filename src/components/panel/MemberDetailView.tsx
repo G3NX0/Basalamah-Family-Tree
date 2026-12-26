@@ -72,11 +72,21 @@ export function MemberDetailView({
     return findKinship(activePovId, person.id, graph, kinshipLocale);
   }, [activePovId, viewerPersonId, person.id, graph, kinshipLocale]);
 
+  const ranks = useMemo(() => computeGenerationRanks(graph), [graph]);
+
   const generationLabel = useMemo(() => {
-    const ranks = computeGenerationRanks(graph);
     const rank = ranks.get(person.id) ?? 0;
     return getGenerationBucketLabel(rankToBucket(rank), kinshipLocale);
-  }, [graph, person.id, kinshipLocale]);
+  }, [ranks, person.id, kinshipLocale]);
+
+  const orderedBreadcrumbIds = useMemo(() => {
+    if (!kinship || kinship.pathPersonIds.length <= 1) return [];
+    const ids = kinship.pathPersonIds;
+    const firstRank = ranks.get(ids[0]) ?? 0;
+    const lastRank = ranks.get(ids[ids.length - 1]) ?? 0;
+    // Always display older generation on the left (e.g. Buyut Salim -> Jidi Hasan -> Anda)
+    return firstRank > lastRank ? [...ids].reverse() : ids;
+  }, [kinship, ranks]);
 
   const relationGroups: RelationGroup[] = useMemo(() => {
     const personById = new Map(persons.map((p) => [p.id, p]));
@@ -213,28 +223,29 @@ export function MemberDetailView({
           </div>
         </div>
 
-        {/* Anti-overflow horizontal kinship breadcrumb rail */}
-        {kinship && kinship.pathPersonIds.length > 1 && (
+        {/* Anti-overflow horizontal kinship breadcrumb rail (elder-first) */}
+        {orderedBreadcrumbIds.length > 1 && (
           <nav
             aria-label="Jalur kekerabatan"
             className="overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5"
           >
             <ol className="inline-flex items-center gap-1 whitespace-nowrap text-[12.5px]">
-              {kinship.pathPersonIds.map((pid, idx) => {
+              {orderedBreadcrumbIds.map((pid, idx) => {
                 const node = personById.get(pid);
                 if (!node) return null;
                 const shortName =
-                  idx === 0 && pid === activePovId
+                  pid === activePovId
                     ? "Anda"
                     : node.nickname?.trim() || node.fullName.split(" ")[0];
-                const isLast = idx === kinship.pathPersonIds.length - 1;
+                const isTarget = pid === person.id;
+                const isLast = idx === orderedBreadcrumbIds.length - 1;
                 return (
                   <li key={`${pid}-${idx}`} className="inline-flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => onSelectPerson(pid)}
                       className={`px-2 py-0.5 rounded-[4px] border transition-colors ${
-                        isLast
+                        isTarget
                           ? "bg-secondary text-on-secondary border-secondary font-medium"
                           : "bg-btn-surface text-font border-font/12 hover:bg-btn-hover"
                       }`}

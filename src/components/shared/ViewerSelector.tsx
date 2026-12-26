@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { IconChevronDown, IconUsers } from "@/components/icons/Icons";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  IconChevronDown,
+  IconClose,
+  IconSearch,
+  IconUsers,
+} from "@/components/icons/Icons";
 import { useAnimatedUnmount } from "@/hooks/use-animated-unmount";
 import { useFamilyStore } from "@/store/use-family-store";
 import type { KinshipLocale } from "@/types/family";
@@ -13,6 +18,7 @@ interface ViewerSelectorProps {
 
 export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
   const persons = useFamilyStore((s) => s.persons);
@@ -22,6 +28,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
   const viewerPickerNonce = useFamilyStore((s) => s.viewerPickerNonce);
   const setViewerPersonId = useFamilyStore((s) => s.setViewerPersonId);
   const setKinshipLocale = useFamilyStore((s) => s.setKinshipLocale);
+  const requestFocusPerson = useFamilyStore((s) => s.requestFocusPerson);
 
   const { mounted, isExiting } = useAnimatedUnmount(open, 200);
 
@@ -29,11 +36,11 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
     if (viewerPickerNonce > 0) setOpen(true);
   }, [viewerPickerNonce]);
 
-  const activePovId = viewerPersonId ?? selectedPersonId;
-  const activePovPerson = persons.find((p) => p.id === activePovId) ?? null;
-
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setQuery("");
+      return;
+    }
     const onDocClick = (e: MouseEvent) => {
       if (!containerRef.current?.contains(e.target as Node)) {
         setOpen(false);
@@ -50,9 +57,26 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
     };
   }, [open]);
 
-  const sortedPersons = [...persons].sort((a, b) =>
-    a.fullName.localeCompare(b.fullName, "id")
-  );
+  const activePovId = viewerPersonId ?? selectedPersonId;
+  const activePovPerson = persons.find((p) => p.id === activePovId) ?? null;
+
+  const filteredPersons = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return [...persons]
+      .sort((a, b) => a.fullName.localeCompare(b.fullName, "id"))
+      .filter((p) => {
+        if (!q) return true;
+        return `${p.fullName} ${p.nickname ?? ""}`.toLowerCase().includes(q);
+      });
+  }, [persons, query]);
+
+  const handleSelectViewer = (personId: string | null) => {
+    setViewerPersonId(personId);
+    setOpen(false);
+    if (personId) {
+      requestFocusPerson(personId);
+    }
+  };
 
   const handleLocale = (loc: KinshipLocale) => {
     setKinshipLocale(loc);
@@ -98,34 +122,102 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
           aria-label="Pengaturan sudut pandang dan istilah kekerabatan"
           className={`${
             isExiting ? "animate-modal-out pointer-events-none" : "animate-modal-in"
-          } absolute right-0 mt-2 w-[292px] rounded-[12px] bg-primary hud-whisper border border-font/14 p-4 z-50 flex flex-col gap-4`}
+          } absolute right-0 mt-2 w-[min(300px,calc(100vw-24px))] rounded-[12px] bg-primary hud-whisper border border-font/14 p-3.5 z-50 flex flex-col gap-3`}
         >
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="viewer-person-select"
-              className="text-[13px] font-medium text-font"
-            >
+          {/* Explicit header with Close button */}
+          <div className="flex items-center justify-between gap-2 pb-2 border-b hairline-divider">
+            <span className="text-[14px] font-semibold text-font">
               Lihat silsilah sebagai
-            </label>
-            <select
-              id="viewer-person-select"
-              value={viewerPersonId ?? ""}
-              onChange={(e) => setViewerPersonId(e.target.value || null)}
-              className="select-field min-h-[44px] w-full px-3 rounded-[8px] border border-font/14 text-[14px] text-font focus:border-secondary"
+            </span>
+            <button
+              type="button"
+              aria-label="Tutup sudut pandang"
+              onClick={() => setOpen(false)}
+              className="w-8 h-8 -mr-1 rounded-[8px] flex items-center justify-center text-on-surface-muted hover:text-font hover:bg-btn-hover transition-colors"
             >
-              <option value="">Otomatis (ikut kartu diklik)</option>
-              {sortedPersons.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.fullName}
-                </option>
-              ))}
-            </select>
-            <p className="text-[13px] text-on-surface-subtle leading-[1.4]">
-              Default tanpa penyebutan. Klik kartu mana saja untuk melihat panggilan dari sudut pandang orang tersebut, atau kunci satu nama di atas.
-            </p>
+              <IconClose size={15} />
+            </button>
           </div>
 
-          <div className="pt-3 border-t hairline-divider flex flex-col gap-2">
+          {/* Custom searchable picker (replaces native blue OS dropdown) */}
+          <div className="flex flex-col gap-2">
+            <div className="relative flex items-center">
+              <IconSearch
+                size={14}
+                className="text-on-surface-subtle absolute left-3 pointer-events-none"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari nama Anda..."
+                aria-label="Cari nama untuk sudut pandang"
+                className="min-h-[38px] w-full pl-8 pr-3 rounded-[8px] bg-btn-surface border border-font/14 text-[13.5px] text-font placeholder:text-on-surface-subtle focus:border-secondary focus:outline-none"
+              />
+            </div>
+
+            <div
+              role="listbox"
+              aria-label="Daftar anggota keluarga"
+              className="max-h-[196px] overflow-y-auto overscroll-contain rounded-[8px] border border-font/12 bg-btn-surface p-1 flex flex-col gap-0.5"
+            >
+              {!query.trim() && (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={viewerPersonId === null}
+                  onClick={() => handleSelectViewer(null)}
+                  className={`min-h-[38px] w-full px-2.5 rounded-[6px] text-left text-[13px] flex items-center justify-between gap-2 transition-colors ${
+                    viewerPersonId === null
+                      ? "bg-secondary text-on-secondary font-medium"
+                      : "text-on-surface-muted hover:bg-btn-hover hover:text-font"
+                  }`}
+                >
+                  <span className="truncate">Otomatis (ikut kartu diklik)</span>
+                </button>
+              )}
+
+              {filteredPersons.length === 0 ? (
+                <p className="px-2.5 py-4 text-center text-[13px] text-on-surface-subtle">
+                  Nama tidak ditemukan.
+                </p>
+              ) : (
+                filteredPersons.map((p) => {
+                  const isActive = viewerPersonId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onClick={() => handleSelectViewer(p.id)}
+                      className={`min-h-[38px] w-full px-2.5 rounded-[6px] text-left text-[13.5px] flex items-center justify-between gap-2 transition-colors ${
+                        isActive
+                          ? "bg-secondary text-on-secondary font-medium"
+                          : "text-font hover:bg-btn-hover"
+                      }`}
+                    >
+                      <span className="truncate">{p.fullName}</span>
+                      {p.nickname &&
+                        p.nickname.toLowerCase() !== p.fullName.toLowerCase() && (
+                          <span
+                            className={`text-[12px] truncate shrink-0 max-w-[92px] ${
+                              isActive
+                                ? "text-on-secondary/80"
+                                : "text-on-surface-subtle"
+                            }`}
+                          >
+                            {p.nickname}
+                          </span>
+                        )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          <div className="pt-2.5 border-t hairline-divider flex flex-col gap-2">
             <span className="text-[13px] font-medium text-font">
               Istilah kekerabatan
             </span>
@@ -139,7 +231,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
                 role="radio"
                 aria-checked={kinshipLocale === "ar-id"}
                 onClick={() => handleLocale("ar-id")}
-                className={`min-h-[44px] px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
+                className={`min-h-[40px] px-2.5 py-1 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   kinshipLocale === "ar-id"
                     ? "bg-secondary text-on-secondary border-secondary"
                     : "bg-btn-surface text-font border-font/14 hover:bg-btn-hover"
@@ -152,7 +244,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
                 role="radio"
                 aria-checked={kinshipLocale === "id"}
                 onClick={() => handleLocale("id")}
-                className={`min-h-[44px] px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
+                className={`min-h-[40px] px-2.5 py-1 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   kinshipLocale === "id"
                     ? "bg-secondary text-on-secondary border-secondary"
                     : "bg-btn-surface text-font border-font/14 hover:bg-btn-hover"
@@ -161,14 +253,9 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
                 Indonesia
               </button>
             </div>
-            <p className="text-[13px] text-on-surface-subtle leading-[1.4]">
-              {kinshipLocale === "ar-id"
-                ? "Abi, Umi, Jidi, Jida, Ami/Ame, Hal/Haleh."
-                : "Ayah, Ibu, Kakek, Nenek, Paman, Bibi."}
-            </p>
           </div>
 
-          <div className="pt-2.5 border-t hairline-divider text-[13px] text-on-surface-subtle flex items-center justify-between">
+          <div className="pt-2 border-t hairline-divider text-[12.5px] text-on-surface-subtle flex items-center justify-between">
             <span>Status ruang</span>
             <span className="font-medium text-font tabular-nums">
               {isOffline ? "Koneksi terputus" : `${onlineCount} sedang melihat`}
