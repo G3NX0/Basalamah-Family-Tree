@@ -171,7 +171,7 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-5 bg-font/20"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-5 bg-font/35"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeQuickAdd();
       }}
@@ -180,7 +180,7 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-add-title"
-        className="w-full sm:max-w-[460px] max-h-[92dvh] rounded-t-[16px] sm:rounded-[12px] bg-primary border border-font/16 flex flex-col overflow-hidden"
+        className="animate-modal-in w-full sm:max-w-[460px] max-h-[90dvh] rounded-t-[16px] sm:rounded-[12px] bg-primary hud-whisper border border-font/14 flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="px-5 py-4 border-b border-font/16 flex items-start justify-between gap-3 shrink-0">
@@ -234,7 +234,7 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
                   <select
                     value={unionStatus}
                     onChange={(e) => setUnionStatus(e.target.value as UnionStatus)}
-                    className="min-h-[44px] px-3 rounded-[8px] bg-primary border border-font/16 text-[14px] text-font"
+                    className="select-field min-h-[44px] w-full px-3 rounded-[8px] border border-font/14 text-[14px] text-font"
                   >
                     <option value="MARRIED">Menikah</option>
                     <option value="DIVORCED">Bercerai</option>
@@ -252,7 +252,7 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
                     onChange={(e) =>
                       setRelationType(e.target.value as "BIOLOGICAL" | "ADOPTED" | "STEP")
                     }
-                    className="min-h-[44px] px-3 rounded-[8px] bg-primary border border-font/16 text-[14px] text-font"
+                    className="select-field min-h-[44px] w-full px-3 rounded-[8px] border border-font/14 text-[14px] text-font"
                   >
                     <option value="BIOLOGICAL">Kandung</option>
                     <option value="ADOPTED">Angkat</option>
@@ -294,7 +294,7 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
                   required
                   value={existingId}
                   onChange={(e) => setExistingId(e.target.value)}
-                  className="min-h-[44px] px-3 rounded-[8px] bg-primary border border-font/16 text-[14px] text-font"
+                  className="select-field min-h-[44px] w-full px-3 rounded-[8px] border border-font/14 text-[14px] text-font"
                 >
                   <option value="">Pilih nama...</option>
                   {availableExisting.map((p) => (

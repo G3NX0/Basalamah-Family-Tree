@@ -38,6 +38,29 @@ export function getGenerationBucketLabel(
 }
 
 /**
+ * Returns a clean POV-relative generation group label for the Directory.
+ * When `povPersonId` is null (default, no POV), labels stay strictly objective ("Gen 1", "Gen 2", ...).
+ * When `povPersonId` is active, delta = rank(pov) - rank(person) maps to relative kinship labels.
+ */
+export function getRelativeGenerationLabel(
+  delta: number | null,
+  absoluteRank: number,
+  locale: KinshipLocale
+): string {
+  if (delta === null) {
+    return `Gen ${absoluteRank + 1}`;
+  }
+  const isAr = locale === "ar-id";
+  if (delta >= 3) return "Buyut";
+  if (delta === 2) return isAr ? "Jidi / Jida" : "Kakek / Nenek";
+  if (delta === 1) return isAr ? "Abi / Umi & Ami / Hal" : "Orang Tua & Paman";
+  if (delta === 0) return "Sebaya";
+  if (delta === -1) return "Anak & Keponakan";
+  if (delta === -2) return "Cucu";
+  return "Cicit";
+}
+
+/**
  * Assigns each person a normalized generation rank (0 = oldest root ancestor in graph)
  * using parent->child BFS/longest-path relaxation and spouse alignment.
  */
@@ -49,7 +72,6 @@ export function computeGenerationRanks(graph: FamilyGraph): Map<string, number> 
     rank.set(p.id, 0);
   }
 
-  // Relax parent->child (+1) and spouse alignment (max) up to persons.length iterations
   const maxIter = Math.max(4, Math.min(20, graph.persons.length + 2));
   for (let i = 0; i < maxIter; i++) {
     let changed = false;
@@ -67,7 +89,7 @@ export function computeGenerationRanks(graph: FamilyGraph): Map<string, number> 
       }
     }
 
-    // Align spouses on the same generation level (use maximum rank to pull in-laws down to the spouse's gen)
+    // Align spouses on the same generation level
     for (const u of graph.unions) {
       if (!u.partner2Id) continue;
       if (!rank.has(u.partner1Id) || !rank.has(u.partner2Id)) continue;

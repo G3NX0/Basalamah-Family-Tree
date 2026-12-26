@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconClose } from "@/components/icons/Icons";
 import { MemberDetailView } from "./MemberDetailView";
 import { MemberQuickEditForm, type PersonFormValues } from "./MemberQuickEditForm";
@@ -33,7 +33,12 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expandedMobile, setExpandedMobile] = useState(false);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [formKey, setFormKey] = useState(0);
+
+  const dragStartY = useRef<number | null>(null);
+  const dragMoved = useRef(false);
 
   const person = persons.find((p) => p.id === selectedPersonId) ?? null;
   const viewer = persons.find((p) => p.id === viewerPersonId) ?? null;
@@ -42,6 +47,8 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   useEffect(() => {
     setError(null);
     setExpandedMobile(false);
+    setDragOffsetY(0);
+    setIsDragging(false);
   }, [selectedPersonId, panelMode]);
 
   useEffect(() => {
@@ -149,27 +156,80 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
     setFormKey((k) => k + 1);
   };
 
+  // Real interactive touch/pointer drag on mobile bottom sheet handle
+  const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartY.current = e.clientY;
+    dragMoved.current = false;
+    setIsDragging(true);
+  };
+
+  const onHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null) return;
+    const dy = e.clientY - dragStartY.current;
+    if (Math.abs(dy) > 6) dragMoved.current = true;
+    // Allow dragging downward freely to dismiss, slight upward resistance
+    setDragOffsetY(dy > 0 ? dy : Math.max(-48, dy * 0.4));
+  };
+
+  const onHandlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null) return;
+    const dy = e.clientY - dragStartY.current;
+    dragStartY.current = null;
+    setIsDragging(false);
+
+    if (!dragMoved.current) {
+      // Simple tap toggles expanded / default height
+      setExpandedMobile((v) => !v);
+    } else if (dy > 75) {
+      if (expandedMobile) setExpandedMobile(false);
+      else selectPerson(null);
+    } else if (dy < -40) {
+      setExpandedMobile(true);
+    }
+    setDragOffsetY(0);
+  };
+
   return (
     <aside
+      key={person.id}
       aria-label={`Detail ${person.fullName}`}
-      className={`fixed z-40 bg-primary hud-whisper border border-font/10 flex flex-col overflow-hidden transition-all duration-200
+      style={{
+        transform: dragOffsetY !== 0 ? `translate3d(0, ${dragOffsetY}px, 0)` : undefined,
+        transition: isDragging ? "none" : "height 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+      }}
+      className={`animate-sheet-in fixed z-40 bg-primary hud-whisper border border-font/12 flex flex-col overflow-hidden
         left-0 right-0 bottom-0 rounded-t-[16px]
         max-lg:[@media(max-height:520px)]:left-auto max-lg:[@media(max-height:520px)]:top-[78px] max-lg:[@media(max-height:520px)]:right-3 max-lg:[@media(max-height:520px)]:bottom-3 max-lg:[@media(max-height:520px)]:w-[320px] max-lg:[@media(max-height:520px)]:h-auto max-lg:[@media(max-height:520px)]:rounded-[12px]
         lg:rounded-[12px] lg:left-auto lg:top-[76px] lg:right-5 lg:bottom-5 lg:w-[376px]
-        ${expandedMobile ? "h-[90dvh]" : "h-[62dvh]"} lg:h-auto`}
+        ${expandedMobile ? "h-[90dvh]" : "h-[60dvh]"} lg:h-auto`}
     >
-      {/* Mobile drag handle toggle */}
-      <button
-        type="button"
-        aria-label={expandedMobile ? "Perkecil panel bawah" : "Perluas panel bawah"}
-        onClick={() => setExpandedMobile((v) => !v)}
-        className="lg:hidden max-lg:[@media(max-height:520px)]:hidden w-full py-2.5 flex items-center justify-center shrink-0"
+      {/* Interactive Mobile Drag Handle (drag down to close, drag up to expand) */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={
+          expandedMobile
+            ? "Geser ke bawah untuk memperkecil atau menutup panel"
+            : "Geser ke atas untuk memperluas atau ke bawah untuk menutup panel"
+        }
+        onPointerDown={onHandlePointerDown}
+        onPointerMove={onHandlePointerMove}
+        onPointerUp={onHandlePointerUp}
+        onPointerCancel={onHandlePointerUp}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setExpandedMobile((v) => !v);
+          }
+        }}
+        className="lg:hidden max-lg:[@media(max-height:520px)]:hidden w-full pt-3 pb-1.5 flex items-center justify-center shrink-0 touch-none cursor-grab active:cursor-grabbing"
       >
-        <span className="w-10 h-1 rounded-full bg-font/20" aria-hidden="true" />
-      </button>
+        <span className="w-10 h-1.5 rounded-full bg-font/24" aria-hidden="true" />
+      </div>
 
-      {/* Hairline Panel Header */}
-      <div className="px-6 py-3 border-b hairline-divider flex items-center justify-between gap-2 shrink-0">
+      {/* Hairline Panel Header (single Close button on desktop & landscape; minimal header on mobile portrait) */}
+      <div className="px-5 sm:px-6 py-2.5 lg:py-3 border-b hairline-divider flex items-center justify-between gap-2 shrink-0">
         <span className="text-[13px] font-medium text-on-surface-muted">
           {panelMode === "edit" ? "Sunting Data" : "Lembar Keluarga"}
         </span>
@@ -177,14 +237,14 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
           type="button"
           aria-label="Tutup panel detail"
           onClick={() => selectPerson(null)}
-          className="w-11 h-11 -mr-3 rounded-[8px] flex items-center justify-center text-font hover:bg-font/[0.05] transition-colors"
+          className="w-10 h-10 -mr-2 rounded-[8px] flex items-center justify-center text-font hover:bg-btn-hover transition-colors"
         >
           <IconClose size={17} />
         </button>
       </div>
 
-      {/* Panel Body */}
-      <div className="flex-1 overflow-y-auto px-6 py-5">
+      {/* Panel Body with sleek custom scrollbar */}
+      <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 overscroll-contain">
         {panelMode === "view" ? (
           <MemberDetailView
             person={person}

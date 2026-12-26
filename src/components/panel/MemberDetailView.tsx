@@ -300,7 +300,7 @@ export function MemberDetailView({
               type="button"
               disabled={isOffline}
               onClick={() => onAddRelative(kind)}
-              className="min-h-[44px] px-3 rounded-[8px] border border-font/14 text-[13px] font-medium text-font inline-flex items-center gap-1 hover:bg-font/[0.04] disabled:opacity-40"
+              className="min-h-[44px] px-3 rounded-[8px] bg-btn-surface border border-font/14 text-[13px] font-medium text-font inline-flex items-center gap-1 hover:bg-btn-hover disabled:opacity-40 transition-colors"
             >
               <IconPlus size={14} />
               <span>{label}</span>
@@ -327,7 +327,7 @@ export function MemberDetailView({
           onClick={onSoftDelete}
           aria-label={`Hapus ${person.fullName}`}
           title="Hapus anggota (bisa diurungkan)"
-          className="min-h-[44px] min-w-[44px] px-3 rounded-[8px] border border-font/14 text-on-surface-muted hover:text-font hover:bg-font/[0.04] disabled:opacity-40 inline-flex items-center justify-center"
+          className="min-h-[44px] min-w-[44px] px-3 rounded-[8px] bg-btn-surface border border-font/14 text-on-surface-muted hover:text-font hover:bg-btn-hover disabled:opacity-40 inline-flex items-center justify-center transition-colors"
         >
           <IconTrash size={16} />
         </button>

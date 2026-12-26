@@ -171,7 +171,7 @@ export function MemberQuickEditForm({
               type="button"
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
-              className="min-h-[44px] px-3 rounded-[8px] bg-primary border border-font/16 text-[13px] font-medium text-font inline-flex items-center gap-1.5 hover:bg-surface-subtle disabled:opacity-50"
+              className="min-h-[44px] px-3 rounded-[8px] bg-btn-surface border border-font/14 text-[13px] font-medium text-font inline-flex items-center gap-1.5 hover:bg-btn-hover disabled:opacity-50 transition-colors"
             >
               <IconUpload size={14} />
               <span>{uploading ? "Mengompresi..." : "Upload Foto"}</span>
@@ -218,7 +218,7 @@ export function MemberQuickEditForm({
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             placeholder="Mis. Azam / Ami Fauzi"
-            className="min-h-[44px] w-full px-3 py-2 rounded-[8px] bg-primary border border-font/16 text-[15px] text-font placeholder:text-on-surface-subtle focus:border-secondary"
+            className="min-h-[44px] w-full px-3 py-2 rounded-[8px] bg-btn-surface border border-font/14 text-[15px] text-font placeholder:text-on-surface-subtle focus:border-secondary"
           />
         </label>
 
@@ -227,7 +227,7 @@ export function MemberQuickEditForm({
           <select
             value={gender}
             onChange={(e) => setGender(e.target.value as Gender)}
-            className="min-h-[44px] w-full px-3 py-2 rounded-[8px] bg-primary border border-font/16 text-[15px] text-font focus:border-secondary"
+            className="select-field min-h-[44px] w-full px-3 py-2 rounded-[8px] border border-font/14 text-[15px] text-font focus:border-secondary"
           >
             <option value="M">Laki-laki</option>
             <option value="F">Perempuan</option>
@@ -295,7 +295,7 @@ export function MemberQuickEditForm({
             value={birthMonth}
             onChange={(e) => setBirthMonth(e.target.value)}
             aria-label="Bulan lahir"
-            className="min-h-[44px] w-full px-2 rounded-[8px] bg-primary border border-font/16 text-[14px] text-font focus:border-secondary"
+            className="select-field min-h-[44px] w-full px-2.5 rounded-[8px] border border-font/14 text-[14px] text-font focus:border-secondary"
           >
             <option value="">Bulan</option>
             {MONTHS.map((m, i) => (
@@ -338,7 +338,7 @@ export function MemberQuickEditForm({
               value={deathMonth}
               onChange={(e) => setDeathMonth(e.target.value)}
               aria-label="Bulan wafat"
-              className="min-h-[44px] w-full px-2 rounded-[8px] bg-primary border border-font/16 text-[14px] text-font focus:border-secondary"
+              className="select-field min-h-[44px] w-full px-2.5 rounded-[8px] border border-font/14 text-[14px] text-font focus:border-secondary"
             >
               <option value="">Bulan</option>
               {MONTHS.map((m, i) => (
@@ -403,7 +403,7 @@ export function MemberQuickEditForm({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[44px] px-4 rounded-[8px] bg-primary border border-font/16 text-[14px] font-medium text-font hover:bg-surface-subtle"
+          className="min-h-[44px] px-4 rounded-[8px] bg-btn-surface border border-font/14 text-[14px] font-medium text-font hover:bg-btn-hover transition-colors"
         >
           Batal
         </button>

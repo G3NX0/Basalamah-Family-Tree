@@ -88,7 +88,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
         <div
           role="dialog"
           aria-label="Pengaturan sudut pandang dan istilah kekerabatan"
-          className="absolute right-0 mt-2 w-[288px] rounded-[12px] bg-primary border border-font/16 p-4 z-50 flex flex-col gap-4"
+          className="animate-modal-in absolute right-0 mt-2 w-[292px] rounded-[12px] bg-primary hud-whisper border border-font/14 p-4 z-50 flex flex-col gap-4"
         >
           <div className="flex flex-col gap-1.5">
             <label
@@ -101,7 +101,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
               id="viewer-person-select"
               value={viewerPersonId ?? ""}
               onChange={(e) => setViewerPersonId(e.target.value || null)}
-              className="min-h-[44px] w-full px-3 rounded-[8px] bg-primary border border-font/16 text-[14px] text-font focus:border-secondary"
+              className="select-field min-h-[44px] w-full px-3 rounded-[8px] border border-font/14 text-[14px] text-font focus:border-secondary"
             >
               <option value="">Otomatis (ikut kartu diklik)</option>
               {sortedPersons.map((p) => (
@@ -132,7 +132,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
                 className={`min-h-[44px] px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   kinshipLocale === "ar-id"
                     ? "bg-secondary text-on-secondary border-secondary"
-                    : "bg-primary text-font border-font/16 hover:bg-surface-subtle"
+                    : "bg-btn-surface text-font border-font/14 hover:bg-btn-hover"
                 }`}
               >
                 Arab-Indonesia
@@ -145,7 +145,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
                 className={`min-h-[44px] px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   kinshipLocale === "id"
                     ? "bg-secondary text-on-secondary border-secondary"
-                    : "bg-primary text-font border-font/16 hover:bg-surface-subtle"
+                    : "bg-btn-surface text-font border-font/14 hover:bg-btn-hover"
                 }`}
               >
                 Indonesia
