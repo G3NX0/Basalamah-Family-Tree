@@ -26,6 +26,31 @@ function truncateText(value: string, maxChars: number): string {
   return `${value.slice(0, maxChars - 1).trimEnd()}...`;
 }
 
+function wrapNameLines(value: string, maxCharsPerLine = 20): string[] {
+  const clean = value.trim().replace(/\s+/g, " ");
+  if (clean.length <= maxCharsPerLine) return [clean];
+
+  const words = clean.split(" ");
+  if (words.length === 1) return [clean];
+
+  // Try to find the most balanced 2-line split at word boundaries
+  let bestIdx = 1;
+  let bestDiff = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const left = words.slice(0, i).join(" ");
+    const right = words.slice(i).join(" ");
+    const diff = Math.abs(left.length - right.length);
+    if (left.length <= maxCharsPerLine + 2 && right.length <= maxCharsPerLine + 2 && diff < bestDiff) {
+      bestDiff = diff;
+      bestIdx = i;
+    }
+  }
+
+  const line1 = words.slice(0, bestIdx).join(" ");
+  const line2 = words.slice(bestIdx).join(" ");
+  return [line1, line2];
+}
+
 /**
  * Builds a crisp, print-ready SVG poster directly from computed ELK layout coordinates.
  * Follows the exact 3-color design system palette in Dark or Light mode.
@@ -39,31 +64,31 @@ export function buildFamilyPosterSvg(
   const palette = isDark
     ? {
         canvas: "#16171A",
-        surface: "#1F2125",
-        surfaceSubtle: "#2A2D33",
-        ink: "#F4F4F5",
-        muted: "#B4B6BA",
-        subtle: "#96999F",
+        surface: "#212328",
+        surfaceSubtle: "#2D3038",
+        ink: "#F8F8FA",
+        muted: "#C8CBD0",
+        subtle: "#A8ACB4",
         accent: "#DF764A",
         onAccent: "#111315",
-        dot: "rgba(255,255,255,0.12)",
-        edge: "rgba(244,244,245,0.28)",
-        border: "rgba(244,244,245,0.14)",
-        borderDeceased: "rgba(244,244,245,0.28)",
+        dot: "rgba(255,255,255,0.14)",
+        edge: "rgba(244,244,245,0.42)",
+        border: "rgba(244,244,245,0.22)",
+        borderDeceased: "rgba(244,244,245,0.36)",
       }
     : {
         canvas: "#EAE7E0",
         surface: "#FAF9F6",
-        surfaceSubtle: "#EEEDE8",
-        ink: "#111315",
-        muted: "#4E5054",
-        subtle: "#66686C",
+        surfaceSubtle: "#E8E5DD",
+        ink: "#0E1012",
+        muted: "#3A3D42",
+        subtle: "#52565C",
         accent: "#9E4B28",
         onAccent: "#FFFFFF",
-        dot: "rgba(17,19,21,0.18)",
-        edge: "rgba(17,19,21,0.34)",
-        border: "rgba(17,19,21,0.12)",
-        borderDeceased: "rgba(17,19,21,0.28)",
+        dot: "rgba(17,19,21,0.22)",
+        edge: "rgba(17,19,21,0.46)",
+        border: "rgba(17,19,21,0.20)",
+        borderDeceased: "rgba(17,19,21,0.38)",
       };
 
   const padX = 72;
@@ -159,7 +184,7 @@ export function buildFamilyPosterSvg(
     const midY = Math.round((sy + ty) / 2);
     const dash = pc.relationType === "ADOPTED" ? ' stroke-dasharray="4 4"' : "";
     parts.push(
-      `<path d="M ${sx} ${sy} L ${sx} ${midY} L ${tx} ${midY} L ${tx} ${ty}" fill="none" stroke="${palette.edge}" stroke-width="1.5"${dash} />`
+      `<path d="M ${sx} ${sy} L ${sx} ${midY} L ${tx} ${midY} L ${tx} ${ty}" fill="none" stroke="${palette.edge}" stroke-width="1.8"${dash} />`
     );
   }
 
@@ -170,14 +195,17 @@ export function buildFamilyPosterSvg(
     const dash = uItem.union.status === "DIVORCED" ? ' stroke-dasharray="2 2"' : "";
     if (uItem.isPair) {
       parts.push(
-        `<circle cx="${cx - 2}" cy="${cy}" r="3.6" fill="${palette.surface}" stroke="${palette.edge}" stroke-width="1.4"${dash} />`
+        `<circle cx="${cx}" cy="${cy}" r="9" fill="${palette.canvas}" />`
       );
       parts.push(
-        `<circle cx="${cx + 2}" cy="${cy}" r="3.6" fill="${palette.surface}" stroke="${palette.edge}" stroke-width="1.4"${dash} />`
+        `<circle cx="${cx - 2.6}" cy="${cy}" r="4" fill="${palette.surface}" stroke="${palette.edge}" stroke-width="1.6"${dash} />`
+      );
+      parts.push(
+        `<circle cx="${cx + 2.6}" cy="${cy}" r="4" fill="${palette.surface}" stroke="${palette.edge}" stroke-width="1.6"${dash} />`
       );
     } else {
       parts.push(
-        `<path d="M ${cx} ${cy - 3.5} L ${cx + 3.5} ${cy} L ${cx} ${cy + 3.5} L ${cx - 3.5} ${cy} Z" fill="${palette.surface}" stroke="${palette.edge}" stroke-width="1.4" />`
+        `<path d="M ${cx} ${cy - 4} L ${cx + 4} ${cy} L ${cx} ${cy + 4} L ${cx - 4} ${cy} Z" fill="${palette.surface}" stroke="${palette.edge}" stroke-width="1.6" />`
       );
     }
   }
@@ -228,21 +256,35 @@ export function buildFamilyPosterSvg(
       );
     }
 
-    // Avatar monogram circle
+    // Avatar monogram circle + wrapped name (never truncates real names)
     const initials = getInitials(p.fullName);
+    const prefix = !p.isAlive ? `${getDeceasedHonorific(p.gender)} ` : "";
+    const nameLines = wrapNameLines(`${prefix}${p.fullName}`, 20);
+    const isTwoLine = nameLines.length > 1;
+
+    const avatarY = isTwoLine ? y + 32 : y + 40;
+    const avatarR = isTwoLine ? 19 : 21;
     parts.push(
-      `<circle cx="${cx}" cy="${y + 42}" r="22" fill="${palette.surfaceSubtle}" stroke="${palette.border}" stroke-width="1" />`
+      `<circle cx="${cx}" cy="${avatarY}" r="${avatarR}" fill="${palette.surfaceSubtle}" stroke="${palette.border}" stroke-width="1.2" />`
     );
     parts.push(
-      `<text x="${cx}" y="${y + 47}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="14" font-weight="600" fill="${palette.ink}">${escapeXml(initials)}</text>`
+      `<text x="${cx}" y="${avatarY + 4.5}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${
+        isTwoLine ? 12.5 : 13.5
+      }" font-weight="600" fill="${palette.ink}">${escapeXml(initials)}</text>`
     );
 
-    // Name + Alm./Almh.
-    const prefix = !p.isAlive ? `${getDeceasedHonorific(p.gender)} ` : "";
-    const displayName = truncateText(`${prefix}${p.fullName}`, 24);
-    parts.push(
-      `<text x="${cx}" y="${y + 84}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="600" fill="${palette.ink}">${escapeXml(displayName)}</text>`
-    );
+    if (isTwoLine) {
+      parts.push(
+        `<text x="${cx}" y="${y + 72}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="12.6" font-weight="600" fill="${palette.ink}">${escapeXml(nameLines[0])}</text>`
+      );
+      parts.push(
+        `<text x="${cx}" y="${y + 88}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="12.6" font-weight="600" fill="${palette.ink}">${escapeXml(nameLines[1])}</text>`
+      );
+    } else {
+      parts.push(
+        `<text x="${cx}" y="${y + 82}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="600" fill="${palette.ink}">${escapeXml(nameLines[0])}</text>`
+      );
+    }
 
     // Lifespan + city
     const shortCity = p.location ? p.location.split(",")[0].trim() : null;
@@ -251,7 +293,9 @@ export function buildFamilyPosterSvg(
       28
     );
     parts.push(
-      `<text x="${cx}" y="${y + 106}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" fill="${palette.muted}">${escapeXml(meta)}</text>`
+      `<text x="${cx}" y="${isTwoLine ? y + 111 : y + 106}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="${
+        isTwoLine ? 11 : 11.5
+      }" font-weight="500" fill="${palette.muted}">${escapeXml(meta)}</text>`
     );
   }
 
@@ -276,10 +320,10 @@ export async function downloadUltraHdPngPoster(
   width: number,
   height: number,
   filename: string,
-  targetScale = 4
+  targetScale = 5
 ): Promise<{ width: number; height: number; sizeBytes: number }> {
   const maxDim = Math.max(width, height, 1);
-  const safeScale = Math.max(2, Math.min(targetScale, Math.floor(11000 / maxDim) || 2));
+  const safeScale = Math.max(2, Math.min(targetScale, Math.floor(14000 / maxDim) || 2));
   const outW = Math.round(width * safeScale);
   const outH = Math.round(height * safeScale);
 

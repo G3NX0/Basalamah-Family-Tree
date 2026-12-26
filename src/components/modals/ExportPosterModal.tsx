@@ -84,7 +84,7 @@ export function ExportPosterModal() {
         width,
         height,
         `silsilah-basalamah-${posterTheme}-ultrahd.png`,
-        4
+        5
       );
       const mb = (result.sizeBytes / (1024 * 1024)).toFixed(1);
       showToast({
