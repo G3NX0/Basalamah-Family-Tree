@@ -84,7 +84,7 @@ export function DirectoryView() {
   }, [filtered, bucketByPersonId, kinshipLocale]);
 
   return (
-    <main className="w-full min-h-[100dvh] infinity-canvas-bg pt-[132px] lg:pt-[92px] pb-24 px-4 sm:px-6 lg:px-10">
+    <main className="w-full min-h-[100dvh] infinity-canvas-bg pt-[80px] lg:pt-[92px] pb-24 px-4 sm:px-6 lg:px-10">
       <div className="max-w-4xl mx-auto flex flex-col gap-8">
         {/* Generation Filter Chips */}
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -15,6 +15,7 @@ import { useFamilyStore } from "@/store/use-family-store";
 
 export function FloatingTopBar() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const persons = useFamilyStore((s) => s.persons);
   const viewMode = useFamilyStore((s) => s.viewMode);
@@ -43,6 +44,15 @@ export function FloatingTopBar() {
       ? persons.find((p) => p.id === searchMatchIds[activeMatchIndex]) ?? null
       : null;
 
+  const showMobileSearchRow = mobileSearchOpen || activeSearchVal.trim().length > 0;
+
+  useEffect(() => {
+    if (mobileSearchOpen) {
+      const timer = window.setTimeout(() => inputRef.current?.focus(), 40);
+      return () => window.clearTimeout(timer);
+    }
+  }, [mobileSearchOpen]);
+
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -52,7 +62,8 @@ export function FloatingTopBar() {
         return;
       }
       e.preventDefault();
-      inputRef.current?.focus();
+      setMobileSearchOpen(true);
+      window.setTimeout(() => inputRef.current?.focus(), 30);
     };
     window.addEventListener("keydown", onGlobalKey);
     return () => window.removeEventListener("keydown", onGlobalKey);
@@ -63,11 +74,16 @@ export function FloatingTopBar() {
     else setDirectorySearch(val);
   };
 
+  const handleClearOrClose = () => {
+    if (isCanvas) clearSearch();
+    else setDirectorySearch("");
+    setMobileSearchOpen(false);
+    inputRef.current?.blur();
+  };
+
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
-      if (isCanvas) clearSearch();
-      else setDirectorySearch("");
-      inputRef.current?.blur();
+      handleClearOrClose();
     } else if (isCanvas && e.key === "Enter" && hasMatches) {
       e.preventDefault();
       if (e.shiftKey) {
@@ -86,11 +102,11 @@ export function FloatingTopBar() {
 
   return (
     <header className="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2 pointer-events-none">
-      {/* Row 1 (Mobile) / Island 1 (Desktop Left): Brand + View Switcher (HUD blur 1 of 2) */}
+      {/* Row 1 (Mobile 1-row slim HUD) / Island 1 (Desktop Left): Brand + Switcher (HUD blur 1 of 2) */}
       <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full lg:w-auto min-w-0">
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 pl-2.5 sm:pl-3 pr-1 sm:pr-1.5 py-1 rounded-[12px] bg-primary/92 backdrop-blur-sm border border-font/10 hud-whisper min-w-0">
           <div className="flex items-center gap-1.5 sm:gap-2 pr-1.5 sm:pr-2.5 border-r hairline-divider shrink-0">
-            <IconTree size={16} className="text-secondary shrink-0 sm:w-[18px] sm:h-[18px]" />
+            <IconTree size={17} className="hidden sm:block text-secondary shrink-0" />
             <h1 className="font-display-editorial text-[14.5px] sm:text-[18px] font-semibold tracking-[-0.02em] text-font whitespace-nowrap">
               Basalamah<span className="hidden sm:inline font-normal text-on-surface-muted"> Silsilah</span>
             </h1>
@@ -128,17 +144,33 @@ export function FloatingTopBar() {
           </nav>
         </div>
 
-        {/* Mobile Right: Theme toggle + Viewer + Presence */}
+        {/* Mobile Right: Expandable Search + Theme toggle + Viewer/Presence */}
         <div className="pointer-events-auto lg:hidden flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileSearchOpen((v) => !v)}
+            aria-expanded={showMobileSearchRow}
+            aria-label={showMobileSearchRow ? "Tutup pencarian" : "Cari anggota"}
+            title="Cari anggota"
+            className={`w-[38px] h-[44px] rounded-[12px] hud-whisper border flex items-center justify-center transition-colors ${
+              showMobileSearchRow
+                ? "bg-secondary text-on-secondary border-secondary"
+                : "bg-primary text-font border-font/10 hover:bg-surface-subtle"
+            }`}
+          >
+            {showMobileSearchRow ? <IconClose size={15} /> : <IconSearch size={15} />}
+          </button>
+
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={themeToggleLabel}
             title={themeToggleLabel}
-            className="w-[40px] h-[44px] rounded-[12px] bg-primary hud-whisper border border-font/10 flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
+            className="w-[38px] h-[44px] rounded-[12px] bg-primary hud-whisper border border-font/10 flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
           >
-            {theme === "dark" ? <IconSun size={16} /> : <IconMoon size={16} />}
+            {theme === "dark" ? <IconSun size={15} /> : <IconMoon size={15} />}
           </button>
+
           <ViewerSelector
             onlineCount={onlineCount}
             isOffline={syncStatus === "reconnecting"}
@@ -146,8 +178,12 @@ export function FloatingTopBar() {
         </div>
       </div>
 
-      {/* Island 2 (Center): Slim Search Spotlight + Contextual Result Pill */}
-      <div className="pointer-events-auto w-full lg:w-[320px] xl:w-[360px] flex flex-col items-stretch lg:items-center gap-1.5">
+      {/* Island 2 (Center Desktop / Expandable Overlay on Mobile): Search Spotlight */}
+      <div
+        className={`pointer-events-auto w-full lg:w-[320px] xl:w-[360px] flex-col items-stretch lg:items-center gap-1.5 ${
+          showMobileSearchRow ? "flex" : "hidden lg:flex"
+        }`}
+      >
         <div className="relative flex items-center w-full">
           <IconSearch
             size={15}
@@ -163,15 +199,11 @@ export function FloatingTopBar() {
             aria-label="Cari anggota keluarga"
             className="min-h-[44px] w-full pl-9 pr-12 py-1.5 rounded-[12px] bg-primary hud-whisper border border-font/10 text-[14px] text-font placeholder:text-on-surface-subtle focus:border-secondary focus:outline-none"
           />
-          {activeSearchVal ? (
+          {(activeSearchVal || mobileSearchOpen) ? (
             <button
               type="button"
               aria-label="Bersihkan pencarian"
-              onClick={() => {
-                if (isCanvas) clearSearch();
-                else setDirectorySearch("");
-                inputRef.current?.focus();
-              }}
+              onClick={handleClearOrClose}
               className="absolute right-0 w-11 h-11 flex items-center justify-center text-on-surface-muted hover:text-font"
             >
               <IconClose size={15} />

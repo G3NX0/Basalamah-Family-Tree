@@ -153,7 +153,9 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
     <aside
       aria-label={`Detail ${person.fullName}`}
       className={`fixed z-40 bg-primary hud-whisper border border-font/10 flex flex-col overflow-hidden transition-all duration-200
-        left-0 right-0 bottom-0 rounded-t-[16px] lg:rounded-[12px] lg:left-auto lg:top-[76px] lg:right-5 lg:bottom-5 lg:w-[376px]
+        left-0 right-0 bottom-0 rounded-t-[16px]
+        max-lg:[@media(max-height:520px)]:left-auto max-lg:[@media(max-height:520px)]:top-[68px] max-lg:[@media(max-height:520px)]:right-3 max-lg:[@media(max-height:520px)]:bottom-3 max-lg:[@media(max-height:520px)]:w-[320px] max-lg:[@media(max-height:520px)]:h-auto max-lg:[@media(max-height:520px)]:rounded-[12px]
+        lg:rounded-[12px] lg:left-auto lg:top-[76px] lg:right-5 lg:bottom-5 lg:w-[376px]
         ${expandedMobile ? "h-[90dvh]" : "h-[62dvh]"} lg:h-auto`}
     >
       {/* Mobile drag handle toggle */}
@@ -161,7 +163,7 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
         type="button"
         aria-label={expandedMobile ? "Perkecil panel bawah" : "Perluas panel bawah"}
         onClick={() => setExpandedMobile((v) => !v)}
-        className="lg:hidden w-full py-2.5 flex items-center justify-center shrink-0"
+        className="lg:hidden max-lg:[@media(max-height:520px)]:hidden w-full py-2.5 flex items-center justify-center shrink-0"
       >
         <span className="w-10 h-1 rounded-full bg-font/20" aria-hidden="true" />
       </button>

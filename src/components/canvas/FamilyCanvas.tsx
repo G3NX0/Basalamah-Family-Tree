@@ -129,12 +129,12 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     if (!layout || layout.persons.length === 0) return;
     const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
     const vh = typeof window !== "undefined" ? window.innerHeight : 900;
-    const topPad = vw < 1024 ? 132 : 96;
-    const bottomPad = vw < 768 ? 92 : 96;
-    const sidePad = vw < 768 ? 20 : 48;
+    const isShortLandscape = vh < 520;
+    const topPad = isShortLandscape ? 68 : vw < 1024 ? 76 : 96;
+    const bottomPad = isShortLandscape ? 72 : vw < 768 ? 84 : 96;
+    const sidePad = vw < 768 ? 16 : 48;
     const availW = Math.max(100, vw - sidePad * 2);
     const availH = Math.max(100, vh - topPad - bottomPad);
-    // Include 16px extra headroom above top row for kinship micro-tags
     const minY = layout.bounds.minY - 18;
     const treeW = Math.max(1, layout.bounds.maxX - layout.bounds.minX);
     const treeH = Math.max(1, layout.bounds.maxY - minY);
@@ -157,23 +157,30 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   useEffect(() => {
     if (layout && layout.persons.length > 0 && !hasInitialFit.current) {
       hasInitialFit.current = true;
-      const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
-      const vh = typeof window !== "undefined" ? window.innerHeight : 900;
-      const topPad = vw < 1024 ? 132 : 96;
-      const bottomPad = vw < 768 ? 92 : 96;
-      const sidePad = vw < 768 ? 20 : 48;
-      const availW = Math.max(100, vw - sidePad * 2);
-      const availH = Math.max(100, vh - topPad - bottomPad);
-      const minY = layout.bounds.minY - 18;
-      const treeW = Math.max(1, layout.bounds.maxX - layout.bounds.minX);
-      const treeH = Math.max(1, layout.bounds.maxY - minY);
-      const targetZoom = Math.max(0.22, Math.min(0.95, availW / treeW, availH / treeH));
-      const x = sidePad + (availW - treeW * targetZoom) / 2 - layout.bounds.minX * targetZoom;
-      const y = topPad + (availH - treeH * targetZoom) / 2 - minY * targetZoom;
-      const timer = window.setTimeout(() => {
-        void setViewport({ x, y, zoom: targetZoom }, { duration: 0 });
-      }, 40);
-      return () => window.clearTimeout(timer);
+      const computeAndSet = (duration: number) => {
+        const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
+        const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+        const isShortLandscape = vh < 520;
+        const topPad = isShortLandscape ? 68 : vw < 1024 ? 76 : 96;
+        const bottomPad = isShortLandscape ? 72 : vw < 768 ? 84 : 96;
+        const sidePad = vw < 768 ? 16 : 48;
+        const availW = Math.max(100, vw - sidePad * 2);
+        const availH = Math.max(100, vh - topPad - bottomPad);
+        const minY = layout.bounds.minY - 18;
+        const treeW = Math.max(1, layout.bounds.maxX - layout.bounds.minX);
+        const treeH = Math.max(1, layout.bounds.maxY - minY);
+        const targetZoom = Math.max(0.22, Math.min(0.95, availW / treeW, availH / treeH));
+        const x = sidePad + (availW - treeW * targetZoom) / 2 - layout.bounds.minX * targetZoom;
+        const y = topPad + (availH - treeH * targetZoom) / 2 - minY * targetZoom;
+        void setViewport({ x, y, zoom: targetZoom }, { duration });
+      };
+      const timer = window.setTimeout(() => computeAndSet(0), 40);
+      const onOrientation = () => computeAndSet(240);
+      window.addEventListener("orientationchange", onOrientation);
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("orientationchange", onOrientation);
+      };
     }
   }, [layout, setViewport]);
 
