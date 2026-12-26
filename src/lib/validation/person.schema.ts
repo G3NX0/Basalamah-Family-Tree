@@ -3,11 +3,13 @@ import { z } from "zod";
 const nullableInt = (min: number, max: number) =>
   z
     .union([z.number().int().min(min).max(max), z.null(), z.undefined()])
+    .optional()
     .transform((v) => (typeof v === "number" && Number.isFinite(v) ? v : null));
 
 const nullableTrimmed = (max: number) =>
   z
     .union([z.string().max(max), z.null(), z.undefined()])
+    .optional()
     .transform((v) => {
       if (typeof v !== "string") return null;
       const trimmed = v.trim();
@@ -16,6 +18,7 @@ const nullableTrimmed = (max: number) =>
 
 const photoUrlSchema = z
   .union([z.string().max(1000), z.null(), z.undefined()])
+  .optional()
   .transform((v) => {
     if (typeof v !== "string") return null;
     const trimmed = v.trim();

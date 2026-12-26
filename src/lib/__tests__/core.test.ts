@@ -7,7 +7,11 @@ import { wouldCreateCycle } from "@/lib/validation/cycle-guard";
 import { formatLifespan, formatPartialDate, getInitials } from "@/lib/utils/date-format";
 import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
 import { extractStorageObjectPath } from "@/lib/supabase/storage-cleanup";
-import { personFieldsSchema } from "@/lib/validation/person.schema";
+import {
+  addRelativeInputSchema,
+  personFieldsSchema,
+  updatePersonInputSchema,
+} from "@/lib/validation/person.schema";
 import type { FamilyGraph, PersonRecord, UnionRecord, ParentChildRecord } from "@/types/family";
 
 const now = "2026-01-01T00:00:00.000Z";
@@ -145,6 +149,51 @@ describe("personFieldsSchema partial date rules", () => {
       deathYear: 1980,
     });
     expect(res.success).toBe(false);
+  });
+
+  it("accepts addRelativeInputSchema and updatePersonInputSchema when optional fields like marriageYear are omitted", () => {
+    const addRes = addRelativeInputSchema.safeParse({
+      anchorPersonId: "00000000-0000-4000-8000-000000000001",
+      relation: "child",
+      unionStatus: "MARRIED",
+      relationType: "BIOLOGICAL",
+      actorLabel: null,
+      data: {
+        fullName: "Faridah Bassalamah",
+        nickname: null,
+        gender: "F",
+        photoUrl: null,
+        birthYear: 1941,
+        birthMonth: null,
+        birthDay: null,
+        isAlive: false,
+        deathYear: null,
+        deathMonth: null,
+        deathDay: null,
+        location: null,
+        phone: null,
+      },
+    });
+    expect(addRes.success).toBe(true);
+    if (addRes.success) {
+      expect(addRes.data.marriageYear).toBeNull();
+    }
+
+    const updateRes = updatePersonInputSchema.safeParse({
+      personId: "00000000-0000-4000-8000-000000000001",
+      expectedVersion: 1,
+      data: {
+        fullName: "Muhammad Bassalamah",
+        gender: "M",
+        isAlive: false,
+      },
+    });
+    expect(updateRes.success).toBe(true);
+    if (updateRes.success) {
+      expect(updateRes.data.actorLabel).toBeNull();
+      expect(updateRes.data.data.nickname).toBeNull();
+      expect(updateRes.data.data.photoUrl).toBeNull();
+    }
   });
 });
 
