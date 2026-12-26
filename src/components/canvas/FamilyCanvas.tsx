@@ -17,6 +17,7 @@ import { LineageEdge, type LineageFlowEdge } from "./LineageEdge";
 import { IconPlus } from "@/components/icons/Icons";
 import { LAYOUT_CONSTANTS, STORAGE_KEYS } from "@/lib/constants/design-tokens";
 import { findKinship } from "@/lib/kinship/relationship-engine";
+import { computeCollapsedGraph } from "@/lib/layout/branch-collapse";
 import { computeTreeLayout, type ComputedTreeLayout } from "@/lib/layout/tree-layout";
 import { useFamilyStore } from "@/store/use-family-store";
 import type { RelativeRelationKind } from "@/types/family";
@@ -59,6 +60,9 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   const theme = useFamilyStore((s) => s.theme);
   const selectPerson = useFamilyStore((s) => s.selectPerson);
   const openQuickAdd = useFamilyStore((s) => s.openQuickAdd);
+  const collapsedUnionIds = useFamilyStore((s) => s.collapsedUnionIds);
+  const toggleUnionCollapse = useFamilyStore((s) => s.toggleUnionCollapse);
+  const compareHighlight = useFamilyStore((s) => s.compareHighlight);
 
   const [layout, setLayout] = useState<ComputedTreeLayout | null>(null);
   const [layoutError, setLayoutError] = useState<string | null>(null);
@@ -69,17 +73,22 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     [persons, unions, parentChild]
   );
 
+  const { visibleGraph, hiddenCountByUnionId, childCountByUnionId } = useMemo(
+    () => computeCollapsedGraph(graph, new Set(collapsedUnionIds)),
+    [graph, collapsedUnionIds]
+  );
+
   // Structural hash so pan/zoom/search/selection never trigger re-layout
   const structureHash = useMemo(() => {
-    const pIds = persons.map((p) => `${p.id}:${p.gender}:${p.birthYear ?? ""}`).sort().join("|");
-    const uIds = unions.map((u) => `${u.id}:${u.partner1Id}:${u.partner2Id ?? ""}:${u.status}`).sort().join("|");
-    const pcIds = parentChild.map((pc) => `${pc.id}:${pc.unionId}:${pc.childId}:${pc.birthOrder ?? ""}`).sort().join("|");
+    const pIds = visibleGraph.persons.map((p) => `${p.id}:${p.gender}:${p.birthYear ?? ""}`).sort().join("|");
+    const uIds = visibleGraph.unions.map((u) => `${u.id}:${u.partner1Id}:${u.partner2Id ?? ""}:${u.status}`).sort().join("|");
+    const pcIds = visibleGraph.parentChild.map((pc) => `${pc.id}:${pc.unionId}:${pc.childId}:${pc.birthOrder ?? ""}`).sort().join("|");
     return `${pIds}#${uIds}#${pcIds}`;
-  }, [persons, unions, parentChild]);
+  }, [visibleGraph]);
 
   useEffect(() => {
     let cancelled = false;
-    computeTreeLayout(graph)
+    computeTreeLayout(visibleGraph)
       .then((res) => {
         if (cancelled) return;
         setLayout(res);
@@ -261,11 +270,19 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     return map;
   }, [activePovId, persons, graph, kinshipLocale]);
 
-  // Active kinship path between locked viewer and selected node, OR immediate family edges in dynamic POV mode
+  // Active kinship path: compareHighlight takes precedence over locked viewer selection
   const activeKinship = useMemo(() => {
+    if (compareHighlight) {
+      return findKinship(
+        compareHighlight.personAId,
+        compareHighlight.personBId,
+        graph,
+        kinshipLocale
+      );
+    }
     if (!viewerPersonId || !selectedPersonId) return null;
     return findKinship(viewerPersonId, selectedPersonId, graph, kinshipLocale);
-  }, [viewerPersonId, selectedPersonId, graph, kinshipLocale]);
+  }, [compareHighlight, viewerPersonId, selectedPersonId, graph, kinshipLocale]);
 
   const { pathPersonSet, pathUnionSet } = useMemo(() => {
     if (activeKinship) {
@@ -362,12 +379,17 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         position: { x: uItem.x, y: uItem.y },
         draggable: false,
         selectable: false,
-        zIndex: isActive ? 15 : 5,
+        zIndex: isActive ? 25 : 22,
         data: {
+          unionId: u.id,
           status: u.status,
           isPair: uItem.isPair,
           isActive,
           isDimmed: isSearchActive && !involvesMatch,
+          childCount: childCountByUnionId.get(u.id) ?? 0,
+          isCollapsed: collapsedUnionIds.includes(u.id),
+          hiddenCount: hiddenCountByUnionId.get(u.id) ?? 0,
+          onToggleCollapse: toggleUnionCollapse,
         },
       };
     });
@@ -385,6 +407,10 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     activePovId,
     kinshipLabelsByPersonId,
     isCompactZoom,
+    childCountByUnionId,
+    collapsedUnionIds,
+    hiddenCountByUnionId,
+    toggleUnionCollapse,
     handleSelectNode,
     handleQuickAdd,
   ]);
@@ -444,7 +470,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       }
     }
 
-    for (const pc of parentChild) {
+    for (const pc of visibleGraph.parentChild) {
       const union = layout.unions.find((u) => u.union.id === pc.unionId)?.union;
       if (!union) continue;
       if (!personPos.has(pc.childId)) continue;
@@ -473,7 +499,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     }
 
     return out;
-  }, [layout, parentChild, pathUnionSet, pathPersonSet, isSearchActive, searchMatchSet]);
+  }, [layout, visibleGraph.parentChild, pathUnionSet, pathPersonSet, isSearchActive, searchMatchSet]);
 
   if (persons.length === 0) {
     return (

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { computeGenerationRanks, rankToBucket } from "@/lib/kinship/generation-rank";
 import { computeTreeLayout } from "@/lib/layout/tree-layout";
+import { computeCollapsedGraph } from "@/lib/layout/branch-collapse";
 import { wouldCreateCycle } from "@/lib/validation/cycle-guard";
 import { formatLifespan, formatPartialDate, getInitials } from "@/lib/utils/date-format";
 import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
@@ -250,5 +251,28 @@ describe("generation cohort and deceased honorific helpers", () => {
     expect(getDeceasedHonorific("M")).toBe("Alm.");
     expect(getDeceasedHonorific("F")).toBe("Almh.");
     expect(getDeceasedHonorific("OTHER")).toBe("Alm./Almh.");
+  });
+});
+
+describe("branch collapse projection", () => {
+  const graph = buildSampleGraph();
+
+  it("returns the full graph when no unions are collapsed", () => {
+    const res = computeCollapsedGraph(graph, new Set());
+    expect(res.visibleGraph.persons.length).toBe(graph.persons.length);
+    expect(res.hiddenCountByUnionId.size).toBe(0);
+    expect(res.childCountByUnionId.get("u-parents")).toBe(3);
+  });
+
+  it("hides descendants and tracks hidden counts when collapsing a union", () => {
+    const res = computeCollapsedGraph(graph, new Set(["u-parents"]));
+    expect(res.hiddenCountByUnionId.get("u-parents")).toBe(4);
+    expect(res.visibleGraph.persons.some((p) => p.id === "kakak")).toBe(false);
+    expect(res.visibleGraph.persons.some((p) => p.id === "azam")).toBe(false);
+    expect(res.visibleGraph.persons.some((p) => p.id === "adik")).toBe(false);
+    expect(res.visibleGraph.persons.some((p) => p.id === "keponakan")).toBe(false);
+    // Parents stay visible
+    expect(res.visibleGraph.persons.some((p) => p.id === "abi")).toBe(true);
+    expect(res.visibleGraph.persons.some((p) => p.id === "umi")).toBe(true);
   });
 });

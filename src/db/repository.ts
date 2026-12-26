@@ -1,4 +1,4 @@
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "./index";
 import { changeLogs, parentChild, persons, unions } from "./schema";
 import {
@@ -7,12 +7,14 @@ import {
   localCreateUnion,
   localExecuteUndo,
   localGetActiveGraph,
+  localGetHistoryAndDeleted,
   localRestorePerson,
   localSoftDeleteParentChild,
   localSoftDeletePerson,
   localUpdatePerson,
 } from "./local-store";
 import type {
+  ChangeLogRecord,
   FamilyGraph,
   Gender,
   ParentChildRecord,
@@ -563,4 +565,42 @@ export async function executeUndoRepo(changeLogId: string): Promise<{
 
   const graph = await getFullActiveGraph();
   return { graph, restoredLabel };
+}
+
+export async function getHistoryAndDeletedRepo(limit = 30): Promise<{
+  logs: ChangeLogRecord[];
+  deletedPersons: PersonRecord[];
+}> {
+  if (!isDatabaseConfigured()) {
+    return localGetHistoryAndDeleted(limit);
+  }
+  const db = getDb();
+  const [logRows, deletedRows] = await Promise.all([
+    db
+      .select()
+      .from(changeLogs)
+      .orderBy(desc(changeLogs.createdAt))
+      .limit(limit),
+    db
+      .select()
+      .from(persons)
+      .where(isNotNull(persons.deletedAt))
+      .orderBy(desc(persons.deletedAt)),
+  ]);
+
+  const logs: ChangeLogRecord[] = logRows.map((row) => ({
+    id: row.id,
+    entityType: row.entityType as ChangeLogRecord["entityType"],
+    entityId: row.entityId,
+    action: row.action as ChangeLogRecord["action"],
+    actorLabel: row.actorLabel,
+    beforeSnapshot: row.beforeSnapshot,
+    afterSnapshot: row.afterSnapshot,
+    createdAt: row.createdAt.toISOString(),
+  }));
+
+  return {
+    logs,
+    deletedPersons: deletedRows.map(mapPerson),
+  };
 }

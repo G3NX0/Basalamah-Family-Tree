@@ -822,3 +822,17 @@ export async function localSoftDeleteParentChild(
     return { removedId: linkId, changeLogId };
   });
 }
+
+export async function localGetHistoryAndDeleted(limit = 30): Promise<{
+  logs: ChangeLogRecord[];
+  deletedPersons: PersonRecord[];
+}> {
+  const db = await ensureFile();
+  const logs = [...db.changeLogs]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+  const deletedPersons = db.persons
+    .filter((p) => Boolean(p.deletedAt))
+    .sort((a, b) => (b.deletedAt ?? "").localeCompare(a.deletedAt ?? ""));
+  return { logs, deletedPersons };
+}

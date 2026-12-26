@@ -72,6 +72,13 @@ interface FamilyStoreState {
   pinModalOpen: boolean;
   viewerPickerNonce: number;
 
+  // Phase 2: Branch collapse, drawers, compare modal, export poster
+  collapsedUnionIds: string[];
+  historyOpen: boolean;
+  compareOpen: boolean;
+  exportOpen: boolean;
+  compareHighlight: { personAId: string; personBId: string } | null;
+
   // Actions
   hydrate: (graph: FamilyGraph, mode: StorageMode) => void;
   initClientPreferences: () => void;
@@ -112,6 +119,12 @@ interface FamilyStoreState {
   openPinModal: () => void;
   closePinModal: () => void;
   triggerViewerPicker: () => void;
+  toggleUnionCollapse: (unionId: string) => void;
+  expandAllBranches: () => void;
+  setHistoryOpen: (open: boolean) => void;
+  setCompareOpen: (open: boolean) => void;
+  setExportOpen: (open: boolean) => void;
+  setCompareHighlight: (pair: { personAId: string; personBId: string } | null) => void;
 }
 
 function computeMatches(persons: PersonRecord[], query: string): string[] {
@@ -164,6 +177,12 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
   editPinUnlocked: true,
   pinModalOpen: false,
   viewerPickerNonce: 0,
+
+  collapsedUnionIds: [],
+  historyOpen: false,
+  compareOpen: false,
+  exportOpen: false,
+  compareHighlight: null,
 
   hydrate: (graph, mode) =>
     set({
@@ -219,6 +238,7 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
           selectedPersonId: null,
           panelMode: "view",
           mobileDetailOpen: false,
+          compareHighlight: null,
           conflictState: null,
         };
       }
@@ -434,4 +454,18 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
   closePinModal: () => set({ pinModalOpen: false }),
   triggerViewerPicker: () =>
     set((s) => ({ viewerPickerNonce: s.viewerPickerNonce + 1 })),
+  toggleUnionCollapse: (unionId) =>
+    set((s) => {
+      const exists = s.collapsedUnionIds.includes(unionId);
+      return {
+        collapsedUnionIds: exists
+          ? s.collapsedUnionIds.filter((id) => id !== unionId)
+          : [...s.collapsedUnionIds, unionId],
+      };
+    }),
+  expandAllBranches: () => set({ collapsedUnionIds: [] }),
+  setHistoryOpen: (historyOpen) => set({ historyOpen }),
+  setCompareOpen: (compareOpen) => set({ compareOpen }),
+  setExportOpen: (exportOpen) => set({ exportOpen }),
+  setCompareHighlight: (compareHighlight) => set({ compareHighlight }),
 }));

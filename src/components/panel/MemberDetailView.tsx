@@ -7,6 +7,7 @@ import {
   IconPhone,
   IconPin,
   IconPlus,
+  IconShare,
   IconTrash,
 } from "@/components/icons/Icons";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
@@ -50,6 +51,7 @@ export function MemberDetailView({
   const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
   const setViewerPersonId = useFamilyStore((s) => s.setViewerPersonId);
+  const showToast = useFamilyStore((s) => s.showToast);
 
   const activePovId = viewerPersonId ?? selectedPersonId;
   const isLockedSelf = viewerPersonId === person.id;
@@ -251,8 +253,8 @@ export function MemberDetailView({
           </nav>
         )}
 
-        {/* 1-tap POV Lock */}
-        <div>
+        {/* 1-tap POV Lock & Shareable Deep-Link */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setViewerPersonId(isLockedSelf ? null : person.id)}
@@ -263,6 +265,25 @@ export function MemberDetailView({
             }`}
           >
             {isLockedSelf ? "POV Anda (Lepas)" : "Ini Saya (Set POV)"}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const url = new URL(window.location.href);
+              url.search = "";
+              url.searchParams.set("focus", person.id);
+              if (activePovId) url.searchParams.set("pov", activePovId);
+              try {
+                await navigator.clipboard.writeText(url.toString());
+                showToast({ message: `Tautan untuk ${person.fullName} disalin.` });
+              } catch {
+                showToast({ message: "Gagal menyalin tautan.", tone: "error" });
+              }
+            }}
+            className="min-h-[38px] px-3 rounded-[8px] bg-btn-surface border border-font/14 text-[13px] font-medium text-font inline-flex items-center gap-1.5 hover:bg-btn-hover transition-colors"
+          >
+            <IconShare size={14} />
+            <span>Salin Tautan</span>
           </button>
         </div>
       </div>

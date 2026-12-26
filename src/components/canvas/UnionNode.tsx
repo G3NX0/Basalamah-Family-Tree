@@ -5,22 +5,36 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import type { UnionStatus } from "@/types/family";
 
 export interface UnionNodeData extends Record<string, unknown> {
+  unionId: string;
   status: UnionStatus;
   isPair: boolean;
   isActive: boolean;
   isDimmed: boolean;
+  childCount: number;
+  isCollapsed: boolean;
+  hiddenCount: number;
+  onToggleCollapse: (unionId: string) => void;
 }
 
 export type UnionFlowNode = Node<UnionNodeData, "union">;
 
 function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
-  const { status, isPair, isActive, isDimmed } = data;
+  const {
+    unionId,
+    status,
+    isPair,
+    isActive,
+    isDimmed,
+    childCount,
+    isCollapsed,
+    hiddenCount,
+    onToggleCollapse,
+  } = data;
   const stroke = isActive ? "var(--c-accent)" : "var(--c-union-ring)";
   const dash = status === "DIVORCED" ? "2 2" : undefined;
 
   return (
     <div
-      aria-hidden="true"
       className="relative flex items-center justify-center transition-opacity duration-200"
       style={{
         width: 16,
@@ -63,6 +77,29 @@ function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
             strokeWidth="1.4"
           />
         </svg>
+      )}
+
+      {childCount > 0 && !isDimmed && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleCollapse(unionId);
+          }}
+          aria-label={
+            isCollapsed
+              ? `Buka cabang (${hiddenCount} anggota tersembunyi)`
+              : "Lipat cabang keluarga"
+          }
+          title={isCollapsed ? `Buka cabang (+${hiddenCount})` : "Lipat cabang"}
+          className={`nodrag nopan pointer-events-auto absolute top-[18px] left-1/2 -translate-x-1/2 z-30 min-w-[20px] h-[18px] px-1 rounded-[4px] border text-[10.5px] font-semibold leading-none inline-flex items-center justify-center transition-colors cursor-pointer ${
+            isCollapsed
+              ? "bg-secondary text-on-secondary border-secondary hover:opacity-90"
+              : "bg-primary text-on-surface-muted border-font/18 hover:border-secondary hover:text-secondary"
+          }`}
+        >
+          {isCollapsed ? `+${hiddenCount}` : "−"}
+        </button>
       )}
     </div>
   );

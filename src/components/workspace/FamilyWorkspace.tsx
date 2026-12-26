@@ -6,6 +6,9 @@ import { DirectoryView } from "@/components/directory/DirectoryView";
 import { MemberDetailPanel } from "@/components/panel/MemberDetailPanel";
 import { QuickAddModal } from "@/components/panel/QuickAddModal";
 import { PinUnlockModal } from "@/components/modals/PinUnlockModal";
+import { HistoryDrawer } from "@/components/modals/HistoryDrawer";
+import { KinshipCompareModal } from "@/components/modals/KinshipCompareModal";
+import { ExportPosterModal } from "@/components/modals/ExportPosterModal";
 import { FloatingBottomDock } from "./FloatingBottomDock";
 import { FloatingTopBar } from "./FloatingTopBar";
 import { OnboardingHint } from "./OnboardingHint";
@@ -33,6 +36,7 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
   const showToast = useFamilyStore((s) => s.showToast);
   const setEditPinState = useFamilyStore((s) => s.setEditPinState);
   const openPinModal = useFamilyStore((s) => s.openPinModal);
+  const setViewerPersonId = useFamilyStore((s) => s.setViewerPersonId);
 
   const [isHydrated, setIsHydrated] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -48,6 +52,24 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
     hydrate(initialGraph, storageMode);
     initClientPreferences();
     setIsHydrated(true);
+
+    // Hydrate shareable deep-link (?focus=<id>&pov=<id>)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const povParam = params.get("pov");
+      const focusParam = params.get("focus");
+      if (povParam && initialGraph.persons.some((p) => p.id === povParam)) {
+        setViewerPersonId(povParam);
+      }
+      if (focusParam && initialGraph.persons.some((p) => p.id === focusParam)) {
+        window.setTimeout(() => {
+          requestFocusPerson(focusParam);
+        }, 120);
+      }
+    } catch {
+      // Ignore invalid URL query params
+    }
+
     fetch("/api/verify-pin")
       .then((r) => r.json())
       .then((data: { required?: boolean; unlocked?: boolean }) => {
@@ -56,7 +78,15 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
       .catch(() => {
         // Keep default unlocked state if check fails
       });
-  }, [hydrate, initClientPreferences, initialGraph, storageMode, setEditPinState]);
+  }, [
+    hydrate,
+    initClientPreferences,
+    initialGraph,
+    storageMode,
+    setEditPinState,
+    setViewerPersonId,
+    requestFocusPerson,
+  ]);
 
   const { emitLocalDelta } = useRealtimeSync();
 
@@ -158,6 +188,9 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
 
       <MemberDetailPanel onDelta={handleDelta} />
       <QuickAddModal onDelta={handleDelta} />
+      <HistoryDrawer onDelta={handleDelta} />
+      <KinshipCompareModal />
+      <ExportPosterModal />
       <PinUnlockModal />
       <UndoToast onUndo={(id) => void handleUndo(id)} />
     </div>
