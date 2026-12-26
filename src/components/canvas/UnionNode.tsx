@@ -14,17 +14,18 @@ export interface UnionNodeData extends Record<string, unknown> {
 export type UnionFlowNode = Node<UnionNodeData, "union">;
 
 function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
-  const { status, isActive, isDimmed } = data;
-  const isDashed = status === "DIVORCED";
+  const { status, isPair, isActive, isDimmed } = data;
+  const stroke = isActive ? "#A8461E" : "rgba(17, 19, 21, 0.34)";
+  const dash = status === "DIVORCED" ? "2 2" : undefined;
 
   return (
     <div
       aria-hidden="true"
       className="relative flex items-center justify-center transition-opacity duration-200"
       style={{
-        width: 12,
-        height: 12,
-        opacity: isDimmed ? 0.14 : 1,
+        width: 16,
+        height: 16,
+        opacity: isDimmed ? 0.12 : 1,
       }}
     >
       <Handle type="target" position={Position.Left} id="left" />
@@ -32,15 +33,37 @@ function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
       <Handle type="target" position={Position.Top} id="top" />
       <Handle type="source" position={Position.Bottom} id="bottom" />
 
-      <span
-        className={`w-2.5 h-2.5 rounded-full border ${
-          isActive
-            ? "bg-secondary border-secondary"
-            : isDashed
-            ? "bg-primary border-dashed border-font/35"
-            : "bg-primary border-font/30"
-        }`}
-      />
+      {isPair ? (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle
+            cx="6"
+            cy="8"
+            r="3.5"
+            fill="#FFFFFF"
+            stroke={stroke}
+            strokeWidth="1.4"
+            strokeDasharray={dash}
+          />
+          <circle
+            cx="10"
+            cy="8"
+            r="3.5"
+            fill={isActive ? "rgba(168, 70, 30, 0.14)" : "#FFFFFF"}
+            stroke={stroke}
+            strokeWidth="1.4"
+            strokeDasharray={dash}
+          />
+        </svg>
+      ) : (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M8 4.5 11.5 8 8 11.5 4.5 8 8 4.5Z"
+            fill={isActive ? "#A8461E" : "#FFFFFF"}
+            stroke={stroke}
+            strokeWidth="1.4"
+          />
+        </svg>
+      )}
     </div>
   );
 }

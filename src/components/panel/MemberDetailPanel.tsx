@@ -152,9 +152,9 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   return (
     <aside
       aria-label={`Detail ${person.fullName}`}
-      className={`fixed z-40 bg-primary border border-font/16 flex flex-col overflow-hidden transition-all duration-200
-        left-0 right-0 bottom-0 rounded-t-[16px] lg:rounded-[12px] lg:left-auto lg:top-[84px] lg:right-5 lg:bottom-5 lg:w-[380px]
-        ${expandedMobile ? "h-[90dvh]" : "h-[60dvh]"} lg:h-auto`}
+      className={`fixed z-40 bg-primary hud-whisper border border-font/10 flex flex-col overflow-hidden transition-all duration-200
+        left-0 right-0 bottom-0 rounded-t-[16px] lg:rounded-[12px] lg:left-auto lg:top-[76px] lg:right-5 lg:bottom-5 lg:w-[376px]
+        ${expandedMobile ? "h-[90dvh]" : "h-[62dvh]"} lg:h-auto`}
     >
       {/* Mobile drag handle toggle */}
       <button
@@ -166,23 +166,23 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
         <span className="w-10 h-1 rounded-full bg-font/20" aria-hidden="true" />
       </button>
 
-      {/* Panel Header */}
-      <div className="px-5 py-3 border-b border-font/16 flex items-center justify-between gap-2 shrink-0">
+      {/* Hairline Panel Header */}
+      <div className="px-6 py-3 border-b hairline-divider flex items-center justify-between gap-2 shrink-0">
         <span className="text-[13px] font-medium text-on-surface-muted">
-          {panelMode === "edit" ? "Edit Anggota" : "Detail Anggota"}
+          {panelMode === "edit" ? "Sunting Data" : "Lembar Keluarga"}
         </span>
         <button
           type="button"
           aria-label="Tutup panel detail"
           onClick={() => selectPerson(null)}
-          className="w-11 h-11 -mr-2 rounded-[8px] flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
+          className="w-11 h-11 -mr-3 rounded-[8px] flex items-center justify-center text-font hover:bg-font/[0.05] transition-colors"
         >
-          <IconClose size={18} />
+          <IconClose size={17} />
         </button>
       </div>
 
       {/* Panel Body */}
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="flex-1 overflow-y-auto px-6 py-5">
         {panelMode === "view" ? (
           <MemberDetailView
             person={person}

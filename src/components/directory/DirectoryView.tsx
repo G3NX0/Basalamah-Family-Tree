@@ -13,6 +13,7 @@ import {
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { compareByBirthDate, formatLifespan } from "@/lib/utils/date-format";
 import { useFamilyStore } from "@/store/use-family-store";
+import type { PersonRecord } from "@/types/family";
 
 export function DirectoryView() {
   const persons = useFamilyStore((s) => s.persons);
@@ -64,24 +65,42 @@ export function DirectoryView() {
       .sort(compareByBirthDate);
   }, [persons, directoryGenFilter, directorySearch, bucketByPersonId]);
 
+  // Group filtered members by generation bucket for scannable editorial index
+  const sections = useMemo(() => {
+    const groups = new Map<GenerationBucket, PersonRecord[]>();
+    for (const p of filtered) {
+      const b = bucketByPersonId.get(p.id) ?? "anak";
+      const list = groups.get(b) ?? [];
+      list.push(p);
+      groups.set(b, list);
+    }
+    return GENERATION_ORDER.filter((b) => groups.has(b)).map((bucket, idx) => ({
+      bucket,
+      orderNumber: GENERATION_ORDER.indexOf(bucket) + 1,
+      title: getGenerationBucketLabel(bucket, kinshipLocale),
+      items: groups.get(bucket)!,
+      key: `${bucket}-${idx}`,
+    }));
+  }, [filtered, bucketByPersonId, kinshipLocale]);
+
   return (
-    <main className="w-full min-h-[100dvh] bg-primary pt-[152px] sm:pt-[108px] lg:pt-[96px] pb-24 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto flex flex-col gap-6">
+    <main className="w-full min-h-[100dvh] infinity-canvas-bg pt-[132px] lg:pt-[92px] pb-24 px-4 sm:px-6 lg:px-10">
+      <div className="max-w-4xl mx-auto flex flex-col gap-8">
         {/* Generation Filter Chips */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="group"
             aria-label="Filter generasi"
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-1.5"
           >
             <button
               type="button"
               aria-pressed={directoryGenFilter === "all"}
               onClick={() => setDirectoryGenFilter("all")}
-              className={`min-h-[44px] px-3.5 py-2 rounded-[8px] text-[14px] font-medium border transition-colors ${
+              className={`min-h-[44px] px-3.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                 directoryGenFilter === "all"
                   ? "bg-secondary text-primary border-secondary"
-                  : "bg-primary text-font border-font/16 hover:bg-surface-subtle"
+                  : "bg-primary text-font border-font/14 hover:bg-surface-subtle"
               }`}
             >
               Semua
@@ -92,10 +111,10 @@ export function DirectoryView() {
                 type="button"
                 aria-pressed={directoryGenFilter === bucket}
                 onClick={() => setDirectoryGenFilter(bucket)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-[8px] text-[14px] font-medium border transition-colors ${
+                className={`min-h-[44px] px-3.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   directoryGenFilter === bucket
                     ? "bg-secondary text-primary border-secondary"
-                    : "bg-primary text-font border-font/16 hover:bg-surface-subtle"
+                    : "bg-primary text-font border-font/14 hover:bg-surface-subtle"
                 }`}
               >
                 {getGenerationBucketLabel(bucket, kinshipLocale)}
@@ -103,25 +122,20 @@ export function DirectoryView() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-[13px] text-on-surface-subtle tabular-nums">
-              {filtered.length} anggota ditampilkan
-            </span>
-            <button
-              type="button"
-              onClick={() => openQuickAdd({ anchorPersonId: null, relation: null })}
-              className="min-h-[44px] px-3.5 rounded-[8px] bg-secondary text-primary text-[14px] font-medium inline-flex items-center gap-1.5"
-            >
-              <IconPlus size={16} />
-              <span>Tambah Anggota</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => openQuickAdd({ anchorPersonId: null, relation: null })}
+            className="min-h-[44px] px-4 rounded-[8px] bg-secondary text-primary text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-92 shrink-0"
+          >
+            <IconPlus size={16} />
+            <span>Tambah Anggota</span>
+          </button>
         </div>
 
         {/* Empty filter state */}
-        {filtered.length === 0 ? (
-          <div className="rounded-[12px] border border-font/16 p-8 text-center flex flex-col items-center gap-2">
-            <p className="font-display-editorial text-[20px] text-font">
+        {sections.length === 0 ? (
+          <div className="rounded-[12px] bg-primary border border-font/14 p-10 text-center flex flex-col items-center gap-2">
+            <p className="font-display-editorial text-[22px] text-font">
               Anggota tidak ditemukan
             </p>
             <p className="text-[14px] text-on-surface-muted">
@@ -129,64 +143,83 @@ export function DirectoryView() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
-            {filtered.map((person) => {
-              const bucket = bucketByPersonId.get(person.id) ?? "anak";
-              const kinship = viewerPersonId
-                ? findKinship(viewerPersonId, person.id, graph, kinshipLocale)
-                : null;
-              const lifespan = formatLifespan(person);
+          <div className="flex flex-col gap-10">
+            {sections.map((section) => (
+              <section key={section.key} className="flex flex-col gap-3">
+                <header className="flex items-baseline justify-between gap-4 pb-2 border-b hairline-divider">
+                  <h2 className="font-display-editorial text-[22px] font-medium tracking-[-0.015em] text-font">
+                    {section.title}
+                  </h2>
+                  <span className="font-display-editorial italic text-[14px] text-on-surface-subtle">
+                    Generasi {section.orderNumber}
+                  </span>
+                </header>
 
-              return (
-                <article
-                  key={person.id}
-                  className={`p-5 rounded-[12px] bg-primary flex flex-col justify-between gap-4 border ${
-                    !person.isAlive
-                      ? "border-dashed border-font/25"
-                      : "border-font/16"
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <MemberAvatar
-                      fullName={person.fullName}
-                      photoUrl={person.photoUrl}
-                      size="md"
-                    />
-                    <div className="min-w-0 flex flex-col gap-1">
-                      <div className="flex flex-wrap gap-1.5">
-                        <span className="inline-flex self-start px-2 py-0.5 rounded-[4px] bg-surface-subtle border border-font/16 text-[13px] font-medium text-on-surface-muted">
-                          {getGenerationBucketLabel(bucket, kinshipLocale)}
-                        </span>
-                        {kinship && (
-                          <span className="inline-flex self-start px-2 py-0.5 rounded-[4px] bg-secondary text-primary text-[13px] font-medium">
-                            {kinship.label}
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="font-display-editorial text-[17px] font-medium text-font leading-[1.25]">
-                        {person.fullName}
-                      </h2>
-                      <p className="text-[13px] text-on-surface-subtle tabular-nums">
-                        {lifespan}
-                      </p>
-                      {person.location && (
-                        <p className="text-[13px] text-on-surface-muted truncate">
-                          {person.location}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                <div className="rounded-[12px] bg-primary tile-whisper border border-font/10 divide-y divide-font/[0.08] overflow-hidden">
+                  {section.items.map((person) => {
+                    const kinship = viewerPersonId
+                      ? findKinship(viewerPersonId, person.id, graph, kinshipLocale)
+                      : null;
+                    const lifespan = formatLifespan(person);
+                    const showNickname =
+                      person.nickname &&
+                      person.nickname.trim().toLowerCase() !==
+                        person.fullName.trim().toLowerCase();
 
-                  <button
-                    type="button"
-                    onClick={() => requestFocusPerson(person.id)}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-[8px] border border-font/16 text-[14px] font-medium text-font hover:bg-surface-subtle transition-colors"
-                  >
-                    Fokus di Kanvas
-                  </button>
-                </article>
-              );
-            })}
+                    return (
+                      <article
+                        key={person.id}
+                        className={`px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 ${
+                          !person.isAlive ? "specimen-card-deceased" : ""
+                        }`}
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <MemberAvatar
+                            fullName={person.fullName}
+                            photoUrl={person.photoUrl}
+                            size="md"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <h3 className="font-display-editorial text-[17px] font-medium text-font leading-[1.25] truncate">
+                                {person.fullName}
+                              </h3>
+                              {showNickname && (
+                                <span className="font-display-editorial italic text-[14px] text-on-surface-muted truncate">
+                                  {person.nickname}
+                                </span>
+                              )}
+                              {kinship && (
+                                <span className="inline-flex px-1.5 py-[2px] rounded-[4px] bg-secondary text-primary text-[11px] font-medium leading-none">
+                                  {kinship.label}
+                                </span>
+                              )}
+                              {!person.isAlive && (
+                                <span className="inline-flex px-1.5 py-[2px] rounded-[4px] border border-dashed border-font/28 text-[11px] font-medium text-on-surface-muted leading-none">
+                                  Wafat
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[13px] text-on-surface-subtle tabular-nums truncate mt-0.5">
+                              {lifespan}
+                              {person.location ? ` · ${person.location}` : ""}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => requestFocusPerson(person.id)}
+                          className="min-h-[44px] px-3.5 rounded-[8px] border border-font/14 text-[13px] font-medium text-font hover:bg-font/[0.05] transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Fokus
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         )}
       </div>

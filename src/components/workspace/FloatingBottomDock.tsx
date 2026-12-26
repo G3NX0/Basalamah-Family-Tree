@@ -34,41 +34,40 @@ export function FloatingBottomDock({
 
   return (
     <div className="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[calc(100vw-24px)]">
-      {/* HUD 2 of 2 allowed backdrop-blur */}
-      <div className="flex items-center gap-1.5 sm:gap-2 px-2 py-1.5 rounded-[12px] bg-primary/95 backdrop-blur-sm border border-font/16 overflow-x-auto">
+      {/* HUD blur 2 of 2 */}
+      <div className="flex items-center gap-1 px-1.5 py-1.5 rounded-[12px] bg-primary/92 backdrop-blur-sm border border-font/10 hud-whisper overflow-x-auto">
         <button
           type="button"
           disabled={isOffline}
           onClick={() => openQuickAdd({ anchorPersonId: null, relation: null })}
-          className="min-h-[44px] px-3.5 sm:px-4 py-2 rounded-[8px] bg-secondary text-primary text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-92 disabled:opacity-50 whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-3.5 sm:px-4 rounded-[8px] bg-secondary text-primary text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-92 disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           <IconPlus size={16} />
-          <span className="hidden sm:inline">Tambah Anggota</span>
-          <span className="sm:hidden">Tambah</span>
+          <span>Tambah</span>
         </button>
 
-        <div className="h-6 w-px bg-font/16 shrink-0" aria-hidden="true" />
+        <div className="h-5 w-px bg-font/12 mx-0.5 shrink-0" aria-hidden="true" />
 
         {/* Zoom Controls */}
-        <div className="hidden sm:flex items-center gap-0.5 shrink-0">
+        <div className="hidden sm:flex items-center shrink-0">
           <button
             type="button"
             aria-label="Perkecil kanvas"
             onClick={onZoomOut}
-            className="w-11 h-11 rounded-[8px] flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
+            className="w-10 h-11 rounded-[8px] flex items-center justify-center text-font hover:bg-font/[0.05] transition-colors"
           >
-            <IconMinus size={16} />
+            <IconMinus size={15} />
           </button>
-          <span className="min-w-[46px] text-center text-[13px] font-medium text-on-surface-muted tabular-nums select-none">
+          <span className="min-w-[44px] text-center text-[13px] font-medium text-on-surface-muted tabular-nums select-none">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
             aria-label="Perbesar kanvas"
             onClick={onZoomIn}
-            className="w-11 h-11 rounded-[8px] flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
+            className="w-10 h-11 rounded-[8px] flex items-center justify-center text-font hover:bg-font/[0.05] transition-colors"
           >
-            <IconPlus size={16} />
+            <IconPlus size={15} />
           </button>
         </div>
 
@@ -77,9 +76,9 @@ export function FloatingBottomDock({
           aria-label="Sesuaikan seluruh pohon ke layar"
           title="Fit to Screen"
           onClick={onFitAll}
-          className="min-h-[44px] min-w-[44px] px-2.5 rounded-[8px] flex items-center justify-center gap-1.5 text-[13px] font-medium text-font hover:bg-surface-subtle transition-colors shrink-0"
+          className="min-h-[44px] min-w-[44px] px-2.5 rounded-[8px] flex items-center justify-center gap-1.5 text-[13px] font-medium text-font hover:bg-font/[0.05] transition-colors shrink-0"
         >
-          <IconFit size={17} />
+          <IconFit size={16} />
           <span className="hidden md:inline">Fit</span>
         </button>
 
@@ -88,9 +87,9 @@ export function FloatingBottomDock({
           aria-label="Fokus ke posisi saya"
           title={viewerPersonId ? "Fokus Saya" : "Pilih 'Lihat sebagai' terlebih dahulu"}
           onClick={onFocusMe}
-          className="min-h-[44px] min-w-[44px] px-2.5 rounded-[8px] flex items-center justify-center gap-1.5 text-[13px] font-medium text-font hover:bg-surface-subtle transition-colors shrink-0"
+          className="min-h-[44px] min-w-[44px] px-2.5 rounded-[8px] flex items-center justify-center gap-1.5 text-[13px] font-medium text-font hover:bg-font/[0.05] transition-colors shrink-0"
         >
-          <IconCrosshair size={17} />
+          <IconCrosshair size={16} />
           <span className="hidden md:inline">Fokus</span>
         </button>
 
@@ -100,10 +99,9 @@ export function FloatingBottomDock({
           aria-label="Urungkan perubahan terakhir"
           title="Urungkan (Undo)"
           onClick={onUndo}
-          className="min-h-[44px] min-w-[44px] px-2.5 rounded-[8px] flex items-center justify-center gap-1.5 text-[13px] font-medium text-font hover:bg-surface-subtle disabled:opacity-40 transition-colors shrink-0"
+          className="min-h-[44px] min-w-[44px] px-2.5 rounded-[8px] flex items-center justify-center text-font hover:bg-font/[0.05] disabled:opacity-35 transition-colors shrink-0"
         >
-          <IconUndo size={17} />
-          <span className="hidden md:inline">Undo</span>
+          <IconUndo size={16} />
         </button>
       </div>
     </div>

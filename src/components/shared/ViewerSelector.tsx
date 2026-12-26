@@ -5,7 +5,12 @@ import { IconChevronDown, IconUsers } from "@/components/icons/Icons";
 import { useFamilyStore } from "@/store/use-family-store";
 import type { KinshipLocale } from "@/types/family";
 
-export function ViewerSelector() {
+interface ViewerSelectorProps {
+  onlineCount: number;
+  isOffline: boolean;
+}
+
+export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -49,21 +54,32 @@ export function ViewerSelector() {
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-label={`Sudut pandang: ${viewer ? viewer.nickname || viewer.fullName : "Belum dipilih"}. ${isOffline ? "Koneksi terputus" : `${onlineCount} sedang melihat`}`}
         onClick={() => setOpen((v) => !v)}
-        className="min-h-[44px] px-3 py-1.5 rounded-[8px] bg-primary border border-font/16 text-font text-[13px] font-medium inline-flex items-center gap-1.5 hover:bg-surface-subtle transition-colors whitespace-nowrap"
+        className="min-h-[44px] px-2.5 sm:px-3.5 py-1.5 rounded-[12px] bg-primary hud-whisper border border-font/10 text-font text-[13px] font-medium inline-flex items-center gap-2 hover:bg-surface-subtle transition-colors whitespace-nowrap"
       >
-        <IconUsers size={15} className="text-on-surface-muted shrink-0" />
-        <span className="max-w-[110px] sm:max-w-[140px] truncate">
+        <IconUsers size={15} className="text-on-surface-muted shrink-0 hidden sm:block" />
+        <span className="max-w-[92px] sm:max-w-[130px] truncate">
           {viewer ? viewer.nickname || viewer.fullName : "Lihat sebagai"}
         </span>
-        <IconChevronDown size={14} className="text-on-surface-muted shrink-0" />
+        <span className="h-4 w-px bg-font/14 shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-on-surface-muted tabular-nums">
+          <span
+            aria-hidden="true"
+            className={`w-1.5 h-1.5 rounded-full ${
+              isOffline ? "bg-font/30" : "bg-secondary"
+            }`}
+          />
+          <span>{isOffline ? "!" : onlineCount}</span>
+        </span>
+        <IconChevronDown size={13} className="text-on-surface-muted shrink-0 hidden sm:block" />
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label="Pengaturan sudut pandang dan istilah kekerabatan"
-          className="absolute right-0 mt-2 w-[280px] rounded-[12px] bg-primary border border-font/16 p-3.5 z-50 flex flex-col gap-3"
+          className="absolute right-0 mt-2 w-[288px] rounded-[12px] bg-primary border border-font/16 p-4 z-50 flex flex-col gap-4"
         >
           <div className="flex flex-col gap-1.5">
             <label
@@ -85,12 +101,12 @@ export function ViewerSelector() {
                 </option>
               ))}
             </select>
-            <p className="text-[13px] text-on-surface-subtle leading-[1.35]">
-              Disimpan di perangkat ini saja untuk menghitung panggilan kerabat otomatis.
+            <p className="text-[13px] text-on-surface-subtle leading-[1.4]">
+              Tersimpan lokal di perangkat ini. Label panggilan kerabat akan tampil tipis di setiap kartu.
             </p>
           </div>
 
-          <div className="pt-2.5 border-t border-font/16 flex flex-col gap-1.5">
+          <div className="pt-3 border-t hairline-divider flex flex-col gap-2">
             <span className="text-[13px] font-medium text-font">
               Istilah kekerabatan
             </span>
@@ -126,11 +142,18 @@ export function ViewerSelector() {
                 Indonesia
               </button>
             </div>
-            <p className="text-[13px] text-on-surface-subtle leading-[1.35]">
+            <p className="text-[13px] text-on-surface-subtle leading-[1.4]">
               {kinshipLocale === "ar-id"
-                ? "Contoh: Abi, Umi, Jidi, Jida, Ami/Ame, Hal/Haleh."
-                : "Contoh: Ayah, Ibu, Kakek, Nenek, Paman, Bibi."}
+                ? "Abi, Umi, Jidi, Jida, Ami/Ame, Hal/Haleh."
+                : "Ayah, Ibu, Kakek, Nenek, Paman, Bibi."}
             </p>
+          </div>
+
+          <div className="pt-2.5 border-t hairline-divider text-[13px] text-on-surface-subtle flex items-center justify-between">
+            <span>Status ruang</span>
+            <span className="font-medium text-font tabular-nums">
+              {isOffline ? "Koneksi terputus" : `${onlineCount} sedang melihat`}
+            </span>
           </div>
         </div>
       )}

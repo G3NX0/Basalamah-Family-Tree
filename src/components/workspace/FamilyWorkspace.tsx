@@ -89,7 +89,7 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
   const handleFocusMe = useCallback(() => {
     if (!viewerPersonId) {
       showToast({
-        message: "Pilih nama Anda di menu 'Lihat sebagai' di kanan atas.",
+        message: "Pilih nama Anda di tombol 'Lihat sebagai' di kanan atas.",
       });
       return;
     }
@@ -106,12 +106,12 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
             <div
               role="status"
               aria-label="Memuat kanvas silsilah"
-              className="w-full h-full canvas-dot-surface flex flex-col items-center justify-center gap-8 p-6"
+              className="w-full h-full infinity-canvas-bg flex flex-col items-center justify-center gap-10 p-6"
             >
-              <div className="w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
-              <div className="flex flex-col sm:flex-row gap-6">
-                <div className="w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
-                <div className="hidden sm:block w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
+              <div className="w-[184px] h-[132px] rounded-[12px] bg-primary tile-whisper border border-font/10" />
+              <div className="flex flex-row gap-6">
+                <div className="w-[184px] h-[132px] rounded-[12px] bg-primary tile-whisper border border-font/10" />
+                <div className="hidden sm:block w-[184px] h-[132px] rounded-[12px] bg-primary tile-whisper border border-font/10" />
               </div>
             </div>
           ) : (

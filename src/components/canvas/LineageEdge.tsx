@@ -1,7 +1,13 @@
 "use client";
 
 import { memo } from "react";
-import { BaseEdge, getBezierPath, getStraightPath, type Edge, type EdgeProps } from "@xyflow/react";
+import {
+  BaseEdge,
+  getSmoothStepPath,
+  getStraightPath,
+  type Edge,
+  type EdgeProps,
+} from "@xyflow/react";
 
 export interface LineageEdgeData extends Record<string, unknown> {
   isActive: boolean;
@@ -30,17 +36,18 @@ function LineageEdgeComponent({
   const [edgePath] =
     kind === "marriage"
       ? getStraightPath({ sourceX, sourceY, targetX, targetY })
-      : getBezierPath({
+      : getSmoothStepPath({
           sourceX,
           sourceY,
           sourcePosition,
           targetX,
           targetY,
           targetPosition,
-          curvature: 0.45,
+          borderRadius: 14,
+          offset: 18,
         });
 
-  const stroke = isActive ? "#264A3B" : "rgba(20, 25, 23, 0.22)";
+  const stroke = isActive ? "#A8461E" : "rgba(17, 19, 21, 0.18)";
 
   return (
     <BaseEdge
@@ -50,7 +57,7 @@ function LineageEdgeComponent({
         stroke,
         strokeWidth: isActive ? 2 : 1.5,
         strokeDasharray: isDashed ? "5 4" : undefined,
-        opacity: isDimmed ? 0.14 : 1,
+        opacity: isDimmed ? 0.12 : 1,
         transition: "opacity 200ms ease-out, stroke 150ms ease-out",
       }}
     />

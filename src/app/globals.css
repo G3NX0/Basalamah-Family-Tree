@@ -2,28 +2,29 @@
 @import "@xyflow/react/dist/style.css";
 
 :root {
-  /* Strict 3-Color Rule (DESIGN.md) */
-  --color-primary: #FAF8F4;
-  --color-secondary: #264A3B;
-  --color-font: #141917;
+  /* Strict 3-Color Rule: Alabaster, Deep Obsidian, Heritage Terracotta */
+  --c-surface: #FFFFFF;
+  --c-ink: #111315;
+  --c-accent: #A8461E;
 
-  /* Derived opacity variants (never add colors outside the 3 core tokens) */
-  --ink-100: #141917;
-  --ink-72: rgba(20, 25, 23, 0.72);
-  --ink-60: rgba(20, 25, 23, 0.60);
-  --ink-25: rgba(20, 25, 23, 0.25);
-  --ink-20: rgba(20, 25, 23, 0.20);
-  --ink-16: rgba(20, 25, 23, 0.16);
-  --ink-06: rgba(20, 25, 23, 0.06);
+  /* Compatibility aliases strictly derived from the 3 core tokens */
+  --color-primary: var(--c-surface);
+  --color-secondary: var(--c-accent);
+  --color-font: var(--c-ink);
 
-  --accent-100: #264A3B;
-  --accent-18: rgba(38, 74, 59, 0.18);
-  --accent-25: rgba(38, 74, 59, 0.25);
-  --accent-08: rgba(38, 74, 59, 0.08);
+  /* Ultra-clean solid infinity canvas backdrop (3% ink over pure white) */
+  --canvas-bg: color-mix(in srgb, #FFFFFF 97%, #111315 3%);
 
-  --canvas-bg: #FAF8F4;
+  /* Whisper elevation for white tiles on alabaster infinity space */
+  --tile-elevation: 0 1px 2px rgba(17, 19, 21, 0.04);
+  --hud-elevation: 0 2px 10px rgba(17, 19, 21, 0.045);
 
-  /* Function-specific border radii */
+  /* Hairlines derived from ink opacity */
+  --ink-hairline: rgba(17, 19, 21, 0.09);
+  --ink-border: rgba(17, 19, 21, 0.12);
+  --ink-dashed: rgba(17, 19, 21, 0.22);
+
+  /* Function-specific radii */
   --radius-badge: 4px;
   --radius-control: 8px;
   --radius-card: 12px;
@@ -31,23 +32,23 @@
 }
 
 @theme inline {
-  --color-primary: #FAF8F4;
-  --color-on-primary: #141917;
-  --color-secondary: #264A3B;
-  --color-on-secondary: #FAF8F4;
-  --color-font: #141917;
-  --color-surface: #FAF8F4;
-  --color-on-surface: #141917;
-  --color-on-surface-muted: #545755;
-  --color-on-surface-subtle: #696B69;
-  --color-surface-subtle: #ECEBE7;
-  --color-outline: #D5D4D1;
+  --color-primary: #FFFFFF;
+  --color-on-primary: #111315;
+  --color-secondary: #A8461E;
+  --color-on-secondary: #FFFFFF;
+  --color-font: #111315;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #111315;
+  --color-on-surface-muted: #525457;
+  --color-on-surface-subtle: #6B6D70;
+  --color-surface-subtle: #F2F2F3;
+  --color-outline: #DEDFE0;
 
-  --font-display: var(--font-newsreader), Georgia, serif;
-  --font-headline: var(--font-newsreader), Georgia, serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-headline: var(--font-fraunces), Georgia, serif;
   --font-body: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
 }
 
 @layer base {
@@ -55,8 +56,8 @@
   body {
     height: 100%;
     width: 100%;
-    background-color: var(--color-primary);
-    color: var(--color-font);
+    background-color: var(--canvas-bg);
+    color: var(--c-ink);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -64,7 +65,6 @@
     overflow-x: hidden;
   }
 
-  /* Antislop R-39: explicit cursor feedback on interactive controls */
   a[href]:not([aria-disabled="true"]),
   button:not(:disabled),
   summary,
@@ -83,9 +83,8 @@
     cursor: not-allowed;
   }
 
-  /* Antislop R-32: consistent visible keyboard focus ring */
   :focus-visible {
-    outline: 2px solid var(--color-secondary);
+    outline: 2px solid var(--c-accent);
     outline-offset: 2px;
   }
 }
@@ -96,16 +95,40 @@
   text-rendering: optimizeLegibility;
 }
 
-/* Search Spotlight: ONE-SHOT focus ripple (600ms, never loops) */
+.infinity-canvas-bg {
+  background-color: var(--canvas-bg);
+}
+
+.hairline-divider {
+  border-color: var(--ink-hairline);
+}
+
+.tile-whisper {
+  box-shadow: var(--tile-elevation);
+}
+
+.hud-whisper {
+  box-shadow: var(--hud-elevation);
+}
+
+.monogram-seal {
+  box-shadow: inset 0 0 0 2px var(--c-surface);
+}
+
+.specimen-card-deceased {
+  background-color: var(--c-surface);
+}
+
+/* Search Spotlight: ONE-SHOT Heritage Terracotta ripple (600ms, never loops) */
 @keyframes spotlight-ripple {
   0% {
-    box-shadow: 0 0 0 0 rgba(38, 74, 59, 0.34);
+    box-shadow: 0 0 0 0 rgba(168, 70, 30, 0.34);
   }
   70% {
-    box-shadow: 0 0 0 12px rgba(38, 74, 59, 0);
+    box-shadow: 0 0 0 12px rgba(168, 70, 30, 0);
   }
   100% {
-    box-shadow: 0 0 0 4px rgba(38, 74, 59, 0.18);
+    box-shadow: 0 0 0 4px rgba(168, 70, 30, 0.18);
   }
 }
 
@@ -113,14 +136,7 @@
   animation: spotlight-ripple 600ms ease-out 1 forwards;
 }
 
-/* Subtle dot canvas surface matching DESIGN.md */
-.canvas-dot-surface {
-  background-color: var(--color-primary);
-  background-image: radial-gradient(rgba(20, 25, 23, 0.06) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* React Flow overrides to keep Strict 3-Color Rule and remove default chrome */
+/* React Flow overrides for clean borderless infinite space */
 .react-flow__pane {
   cursor: grab;
 }
@@ -144,11 +160,10 @@
   display: none !important;
 }
 
-/* Antislop R-39: respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   .spotlight-active-ripple {
     animation: none !important;
-    box-shadow: 0 0 0 4px rgba(38, 74, 59, 0.18) !important;
+    box-shadow: 0 0 0 4px rgba(168, 70, 30, 0.18) !important;
   }
 
   *,

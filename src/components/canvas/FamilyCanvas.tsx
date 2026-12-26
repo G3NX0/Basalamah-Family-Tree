@@ -60,6 +60,11 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const hasInitialFit = useRef(false);
 
+  const graph = useMemo(
+    () => ({ persons, unions, parentChild }),
+    [persons, unions, parentChild]
+  );
+
   // Structural hash so pan/zoom/search/selection never trigger re-layout
   const structureHash = useMemo(() => {
     const pIds = persons.map((p) => `${p.id}:${p.gender}:${p.birthYear ?? ""}`).sort().join("|");
@@ -70,7 +75,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
 
   useEffect(() => {
     let cancelled = false;
-    computeTreeLayout({ persons, unions, parentChild })
+    computeTreeLayout(graph)
       .then((res) => {
         if (cancelled) return;
         setLayout(res);
@@ -106,19 +111,19 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
       const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
       // Offset slightly so selected node is not hidden by right side panel or bottom sheet
-      const offsetX = isDesktop && selectedPersonId ? 140 : 0;
-      const offsetY = isMobile ? 90 : 0;
+      const offsetX = isDesktop && selectedPersonId ? 150 : 0;
+      const offsetY = isMobile ? 100 : 0;
       void setCenter(
         pos.x + LAYOUT_CONSTANTS.NODE_WIDTH / 2 + offsetX,
         pos.y + LAYOUT_CONSTANTS.NODE_HEIGHT / 2 + offsetY,
-        { zoom: isMobile ? 0.9 : 1.02, duration: 420 }
+        { zoom: isMobile ? 0.88 : 1.0, duration: 420 }
       );
     },
     [positionByPersonId, selectedPersonId, setCenter]
   );
 
   const fitAll = useCallback(() => {
-    void fitView({ padding: 0.22, duration: 360, maxZoom: 1.15 });
+    void fitView({ padding: 0.24, duration: 360, maxZoom: 1.1 });
   }, [fitView]);
 
   useEffect(() => {
@@ -135,7 +140,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     if (layout && layout.persons.length > 0 && !hasInitialFit.current) {
       hasInitialFit.current = true;
       const timer = window.setTimeout(() => {
-        void fitView({ padding: 0.2, duration: 0, maxZoom: 1 });
+        void fitView({ padding: 0.22, duration: 0, maxZoom: 0.96 });
       }, 60);
       return () => window.clearTimeout(timer);
     }
@@ -158,7 +163,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     return () => window.clearTimeout(timer);
   }, [activeMatchId, positionByPersonId, setCenter]);
 
-  // External focus requests (e.g. from Directory "Fokus di Kanvas" or "Fokus Saya")
+  // External focus requests (Directory "Fokus" or Dock "Fokus")
   useEffect(() => {
     if (!focusRequest) return;
     const timer = window.setTimeout(() => {
@@ -167,16 +172,25 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     return () => window.clearTimeout(timer);
   }, [focusRequest, focusPerson]);
 
+  // Precompute concise kinship labels for all cards when "Lihat sebagai" is active
+  const kinshipLabelsByPersonId = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!viewerPersonId) return map;
+    for (const p of persons) {
+      if (p.id === viewerPersonId) continue;
+      const res = findKinship(viewerPersonId, p.id, graph, kinshipLocale);
+      if (res && res.label && res.label !== "Kerabat Jauh") {
+        map.set(p.id, res.label);
+      }
+    }
+    return map;
+  }, [viewerPersonId, persons, graph, kinshipLocale]);
+
   // Active kinship path between viewer and selected node
   const activeKinship = useMemo(() => {
     if (!viewerPersonId || !selectedPersonId) return null;
-    return findKinship(
-      viewerPersonId,
-      selectedPersonId,
-      { persons, unions, parentChild },
-      kinshipLocale
-    );
-  }, [viewerPersonId, selectedPersonId, persons, unions, parentChild, kinshipLocale]);
+    return findKinship(viewerPersonId, selectedPersonId, graph, kinshipLocale);
+  }, [viewerPersonId, selectedPersonId, graph, kinshipLocale]);
 
   const pathPersonSet = useMemo(
     () => new Set(activeKinship?.pathPersonIds ?? []),
@@ -217,6 +231,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         position: { x: item.x, y: item.y },
         draggable: false,
         selectable: false,
+        zIndex: isActiveSearchMatch || isSelected ? 20 : 10,
         data: {
           person: p,
           isSelected,
@@ -226,7 +241,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           rippleNonce,
           isInKinshipPath: pathPersonSet.has(p.id),
           isViewer: viewerPersonId === p.id,
-          kinshipLabel: isSelected ? activeKinship?.label ?? null : null,
+          kinshipLabel: kinshipLabelsByPersonId.get(p.id) ?? null,
           onSelect: handleSelectNode,
           onQuickAdd: handleQuickAdd,
         },
@@ -237,13 +252,15 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       const u = uItem.union;
       const isActive = pathUnionSet.has(u.id);
       const involvesMatch =
-        isSearchMatchInUnion(u.partner1Id, u.partner2Id, searchMatchSet);
+        searchMatchSet.has(u.partner1Id) ||
+        Boolean(u.partner2Id && searchMatchSet.has(u.partner2Id));
       return {
         id: `union:${u.id}`,
         type: "union",
         position: { x: uItem.x, y: uItem.y },
         draggable: false,
         selectable: false,
+        zIndex: isActive ? 15 : 5,
         data: {
           status: u.status,
           isPair: uItem.isPair,
@@ -264,7 +281,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     pathPersonSet,
     pathUnionSet,
     viewerPersonId,
-    activeKinship,
+    kinshipLabelsByPersonId,
     handleSelectNode,
     handleQuickAdd,
   ]);
@@ -297,6 +314,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           sourceHandle: "right-s",
           target: `union:${u.id}`,
           targetHandle: "left",
+          zIndex: isActive ? 10 : 1,
           data: { isActive, isDimmed, isDashed, kind: "marriage" },
         });
         out.push({
@@ -306,6 +324,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           sourceHandle: "left-s",
           target: `union:${u.id}`,
           targetHandle: "right",
+          zIndex: isActive ? 10 : 1,
           data: { isActive, isDimmed, isDashed, kind: "marriage" },
         });
       } else if (p1) {
@@ -316,6 +335,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           sourceHandle: "bottom",
           target: `union:${u.id}`,
           targetHandle: "top",
+          zIndex: isActive ? 10 : 1,
           data: { isActive, isDimmed, isDashed: false, kind: "marriage" },
         });
       }
@@ -339,6 +359,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         sourceHandle: "bottom",
         target: pc.childId,
         targetHandle: "top",
+        zIndex: isActive ? 10 : 1,
         data: {
           isActive,
           isDimmed,
@@ -353,12 +374,12 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
 
   if (persons.length === 0) {
     return (
-      <div className="w-full h-full canvas-dot-surface flex items-center justify-center p-6">
-        <div className="w-full max-w-[380px] rounded-[12px] bg-primary border border-font/16 p-6 flex flex-col gap-4">
-          <h2 className="font-display-editorial text-[24px] font-medium leading-[1.2] text-font">
+      <div className="w-full h-full infinity-canvas-bg flex items-center justify-center p-6">
+        <div className="w-full max-w-[380px] rounded-[12px] bg-primary border border-font/14 p-7 flex flex-col gap-4">
+          <h2 className="font-display-editorial text-[26px] font-medium leading-[1.2] tracking-[-0.015em] text-font">
             Mulai Pohon Keluarga
           </h2>
-          <p className="text-[15px] leading-[1.5] text-on-surface-muted">
+          <p className="text-[15px] leading-[1.55] text-on-surface-muted">
             Belum ada anggota yang tercatat. Tambahkan satu anggota pertama untuk mulai menyusun silsilah bersama keluarga besar.
           </p>
           <button
@@ -376,8 +397,8 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
 
   if (layoutError) {
     return (
-      <div className="w-full h-full canvas-dot-surface flex items-center justify-center p-6">
-        <div className="w-full max-w-[400px] rounded-[12px] bg-primary border border-font/16 p-6 flex flex-col gap-3">
+      <div className="w-full h-full infinity-canvas-bg flex items-center justify-center p-6">
+        <div className="w-full max-w-[400px] rounded-[12px] bg-primary border border-font/14 p-6 flex flex-col gap-3">
           <h2 className="font-display-editorial text-[22px] font-medium text-font">
             Gagal Menata Pohon
           </h2>
@@ -399,25 +420,25 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       <div
         role="status"
         aria-label="Memuat kanvas silsilah"
-        className="w-full h-full canvas-dot-surface flex flex-col items-center justify-center gap-8 p-6"
+        className="w-full h-full infinity-canvas-bg flex flex-col items-center justify-center gap-10 p-6"
       >
-        <div className="w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
-        <div className="flex flex-col sm:flex-row gap-6">
-          <div className="w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
-          <div className="hidden sm:block w-[224px] h-[92px] rounded-[12px] bg-surface-subtle border border-font/16" />
+        <div className="w-[184px] h-[132px] rounded-[12px] bg-primary tile-whisper border border-font/10" />
+        <div className="flex flex-row gap-6">
+          <div className="w-[184px] h-[132px] rounded-[12px] bg-primary tile-whisper border border-font/10" />
+          <div className="hidden sm:block w-[184px] h-[132px] rounded-[12px] bg-primary tile-whisper border border-font/10" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full h-full canvas-dot-surface">
+    <div className="w-full h-full infinity-canvas-bg">
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        minZoom={0.25}
+        minZoom={0.22}
         maxZoom={2}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -431,14 +452,6 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       />
     </div>
   );
-}
-
-function isSearchMatchInUnion(
-  p1: string,
-  p2: string | null,
-  matchSet: Set<string>
-): boolean {
-  return matchSet.has(p1) || Boolean(p2 && matchSet.has(p2));
 }
 
 export interface FamilyCanvasProps {

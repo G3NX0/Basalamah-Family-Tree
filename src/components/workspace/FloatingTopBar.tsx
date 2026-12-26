@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -14,6 +14,7 @@ import { useFamilyStore } from "@/store/use-family-store";
 export function FloatingTopBar() {
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const persons = useFamilyStore((s) => s.persons);
   const viewMode = useFamilyStore((s) => s.viewMode);
   const setViewMode = useFamilyStore((s) => s.setViewMode);
   const searchQuery = useFamilyStore((s) => s.searchQuery);
@@ -23,6 +24,7 @@ export function FloatingTopBar() {
   const nextMatch = useFamilyStore((s) => s.nextMatch);
   const prevMatch = useFamilyStore((s) => s.prevMatch);
   const clearSearch = useFamilyStore((s) => s.clearSearch);
+  const selectPerson = useFamilyStore((s) => s.selectPerson);
 
   const onlineCount = useFamilyStore((s) => s.onlineCount);
   const syncStatus = useFamilyStore((s) => s.syncStatus);
@@ -32,6 +34,26 @@ export function FloatingTopBar() {
   const isCanvas = viewMode === "canvas";
   const hasMatches = searchMatchIds.length > 0;
   const activeSearchVal = isCanvas ? searchQuery : directorySearch;
+  const activeMatchPerson =
+    isCanvas && hasMatches
+      ? persons.find((p) => p.id === searchMatchIds[activeMatchIndex]) ?? null
+      : null;
+
+  // Global "/" shortcut to focus search quickly
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onGlobalKey);
+    return () => window.removeEventListener("keydown", onGlobalKey);
+  }, []);
 
   const handleInputChange = (val: string) => {
     if (isCanvas) setSearchQuery(val);
@@ -45,64 +67,75 @@ export function FloatingTopBar() {
       inputRef.current?.blur();
     } else if (isCanvas && e.key === "Enter" && hasMatches) {
       e.preventDefault();
-      if (e.shiftKey) prevMatch();
-      else nextMatch();
+      if (e.shiftKey) {
+        prevMatch();
+      } else if (searchMatchIds.length === 1 && activeMatchPerson) {
+        selectPerson(activeMatchPerson.id, "view");
+        inputRef.current?.blur();
+      } else {
+        nextMatch();
+      }
     }
   };
 
-  const presenceText =
-    syncStatus === "reconnecting"
-      ? "Koneksi terputus"
-      : `${onlineCount} sedang melihat`;
-
   return (
-    <header className="fixed top-3 left-3 right-3 sm:top-5 sm:left-5 sm:right-5 z-30 flex flex-wrap items-center justify-between gap-2 sm:gap-3 pointer-events-none">
-      {/* HUD 1 of 2 allowed backdrop-blur */}
-      <div className="pointer-events-auto flex flex-wrap items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 rounded-[12px] bg-primary/95 backdrop-blur-sm border border-font/16 w-full lg:w-auto">
-        {/* Brand */}
-        <div className="flex items-center gap-2 pr-2 sm:pr-3 border-r border-font/16">
-          <IconTree size={19} className="text-secondary shrink-0" />
-          <h1 className="font-display-editorial text-[17px] sm:text-[20px] font-semibold tracking-[-0.02em] text-font whitespace-nowrap">
-            Silsilah Keluarga
-          </h1>
+    <header className="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2 pointer-events-none">
+      {/* Row 1 (Mobile) / Island 1 (Desktop Left): Brand + View Switcher (HUD blur 1 of 2) */}
+      <div className="flex items-center justify-between gap-2 w-full lg:w-auto">
+        <div className="pointer-events-auto flex items-center gap-2 sm:gap-2.5 pl-3 pr-1.5 py-1 rounded-[12px] bg-primary/92 backdrop-blur-sm border border-font/10 hud-whisper">
+          <div className="flex items-center gap-2 pr-2 sm:pr-2.5 border-r hairline-divider">
+            <IconTree size={18} className="text-secondary shrink-0" />
+            <h1 className="font-display-editorial text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] text-font whitespace-nowrap">
+              Basalamah<span className="hidden sm:inline font-normal text-on-surface-muted"> Silsilah</span>
+            </h1>
+          </div>
+
+          <nav
+            aria-label="Mode tampilan"
+            className="flex items-center p-0.5 rounded-[8px] bg-font/[0.04]"
+          >
+            <button
+              type="button"
+              aria-pressed={isCanvas}
+              onClick={() => setViewMode("canvas")}
+              className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-[6px] text-[13px] font-medium transition-colors ${
+                isCanvas
+                  ? "bg-primary text-font border border-font/14"
+                  : "text-on-surface-muted hover:text-font border border-transparent"
+              }`}
+            >
+              Pohon
+            </button>
+            <button
+              type="button"
+              aria-pressed={!isCanvas}
+              onClick={() => setViewMode("directory")}
+              className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-[6px] text-[13px] font-medium transition-colors ${
+                !isCanvas
+                  ? "bg-primary text-font border border-font/14"
+                  : "text-on-surface-muted hover:text-font border border-transparent"
+              }`}
+            >
+              Direktori
+            </button>
+          </nav>
         </div>
 
-        {/* View Toggle (Pohon / Direktori) */}
-        <nav
-          aria-label="Mode tampilan"
-          className="flex items-center p-0.5 rounded-[8px] bg-surface-subtle border border-font/16 ml-auto sm:ml-0"
-        >
-          <button
-            type="button"
-            aria-pressed={isCanvas}
-            onClick={() => setViewMode("canvas")}
-            className={`min-h-[40px] sm:min-h-[44px] px-3 py-1.5 rounded-[6px] text-[13px] sm:text-[14px] font-medium transition-colors ${
-              isCanvas
-                ? "bg-primary text-font border border-font/16"
-                : "text-on-surface-muted hover:text-font border border-transparent"
-            }`}
-          >
-            Pohon
-          </button>
-          <button
-            type="button"
-            aria-pressed={!isCanvas}
-            onClick={() => setViewMode("directory")}
-            className={`min-h-[40px] sm:min-h-[44px] px-3 py-1.5 rounded-[6px] text-[13px] sm:text-[14px] font-medium transition-colors ${
-              !isCanvas
-                ? "bg-primary text-font border border-font/16"
-                : "text-on-surface-muted hover:text-font border border-transparent"
-            }`}
-          >
-            Direktori
-          </button>
-        </nav>
+        {/* Mobile Right: Viewer + Presence */}
+        <div className="pointer-events-auto lg:hidden">
+          <ViewerSelector
+            onlineCount={onlineCount}
+            isOffline={syncStatus === "reconnecting"}
+          />
+        </div>
+      </div>
 
-        {/* Search Spotlight Input */}
-        <div className="relative flex items-center flex-1 min-w-[180px] sm:w-[250px] sm:flex-none">
+      {/* Island 2 (Center): Slim Search Spotlight + Contextual Result Pill */}
+      <div className="pointer-events-auto w-full lg:w-[320px] xl:w-[360px] flex flex-col items-stretch lg:items-center gap-1.5">
+        <div className="relative flex items-center w-full">
           <IconSearch
-            size={16}
-            className="text-on-surface-subtle absolute left-3 pointer-events-none"
+            size={15}
+            className="text-on-surface-subtle absolute left-3.5 pointer-events-none"
           />
           <input
             ref={inputRef}
@@ -112,9 +145,9 @@ export function FloatingTopBar() {
             onKeyDown={handleInputKeyDown}
             placeholder="Cari nama atau kota..."
             aria-label="Cari anggota keluarga"
-            className="min-h-[44px] w-full pl-9 pr-9 py-1.5 rounded-[8px] bg-surface-subtle/60 border border-font/16 text-[14px] text-font placeholder:text-on-surface-subtle focus:bg-primary focus:border-secondary focus:outline-none"
+            className="min-h-[44px] w-full pl-9 pr-12 py-1.5 rounded-[12px] bg-primary hud-whisper border border-font/10 text-[14px] text-font placeholder:text-on-surface-subtle focus:border-secondary focus:outline-none"
           />
-          {activeSearchVal && (
+          {activeSearchVal ? (
             <button
               type="button"
               aria-label="Bersihkan pencarian"
@@ -127,41 +160,55 @@ export function FloatingTopBar() {
             >
               <IconClose size={15} />
             </button>
+          ) : (
+            <kbd
+              aria-hidden="true"
+              className="hidden lg:inline-flex items-center justify-center absolute right-3 w-5 h-5 rounded-[4px] border border-font/14 text-[12px] text-on-surface-subtle pointer-events-none"
+            >
+              /
+            </kbd>
           )}
         </div>
 
-        {/* Multi-Match Stepper (Canvas Search Spotlight) */}
+        {/* Contextual Search Spotlight Result Pill */}
         {isCanvas && searchQuery.trim().length > 0 && (
           <div
             aria-live="polite"
-            className="flex items-center gap-1 pl-1 text-[13px] text-on-surface-muted tabular-nums"
+            className="self-center flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-[8px] bg-primary border border-font/16 text-[13px] text-on-surface-muted max-w-full"
           >
-            {searchMatchIds.length === 0 ? (
-              <span className="px-2">Tidak ditemukan</span>
+            {!hasMatches ? (
+              <span className="pr-1.5 py-1">Tidak ditemukan</span>
             ) : (
               <>
-                <span className="px-1.5 font-medium text-font">
-                  {activeMatchIndex + 1} / {searchMatchIds.length}
+                <button
+                  type="button"
+                  onClick={() => activeMatchPerson && selectPerson(activeMatchPerson.id, "view")}
+                  className="text-font font-medium truncate max-w-[170px] hover:text-secondary min-h-[32px] inline-flex items-center"
+                >
+                  {activeMatchPerson?.fullName}
+                </button>
+                <span className="tabular-nums text-on-surface-subtle shrink-0">
+                  {activeMatchIndex + 1}/{searchMatchIds.length}
                 </span>
                 {searchMatchIds.length > 1 && (
-                  <>
+                  <div className="flex items-center gap-0.5 ml-0.5">
                     <button
                       type="button"
                       aria-label="Hasil sebelumnya"
                       onClick={prevMatch}
-                      className="w-11 h-11 rounded-[8px] border border-font/16 bg-primary flex items-center justify-center text-font hover:bg-surface-subtle"
+                      className="w-8 h-8 rounded-[6px] flex items-center justify-center text-font hover:bg-surface-subtle"
                     >
-                      <IconChevronLeft size={16} />
+                      <IconChevronLeft size={14} />
                     </button>
                     <button
                       type="button"
                       aria-label="Hasil berikutnya"
                       onClick={nextMatch}
-                      className="w-11 h-11 rounded-[8px] border border-font/16 bg-primary flex items-center justify-center text-font hover:bg-surface-subtle"
+                      className="w-8 h-8 rounded-[6px] flex items-center justify-center text-font hover:bg-surface-subtle"
                     >
-                      <IconChevronRight size={16} />
+                      <IconChevronRight size={14} />
                     </button>
-                  </>
+                  </div>
                 )}
               </>
             )}
@@ -169,27 +216,12 @@ export function FloatingTopBar() {
         )}
       </div>
 
-      {/* Right side: Viewer Selector + Presence Pill */}
-      <div className="pointer-events-auto flex items-center gap-2 ml-auto">
-        <ViewerSelector />
-
-        <div
-          role="status"
-          aria-live="polite"
-          className="hidden sm:flex items-center gap-2 px-3 min-h-[44px] rounded-[12px] bg-primary/95 border border-font/16"
-        >
-          <span
-            aria-hidden="true"
-            className={`w-2 h-2 rounded-full ${
-              syncStatus === "reconnecting"
-                ? "bg-font/30"
-                : "bg-secondary"
-            }`}
-          />
-          <span className="text-[13px] font-medium text-on-surface-muted whitespace-nowrap">
-            {presenceText}
-          </span>
-        </div>
+      {/* Island 3 (Desktop Right): Viewer + Presence unified pill */}
+      <div className="pointer-events-auto hidden lg:flex items-center">
+        <ViewerSelector
+          onlineCount={onlineCount}
+          isOffline={syncStatus === "reconnecting"}
+        />
       </div>
     </header>
   );

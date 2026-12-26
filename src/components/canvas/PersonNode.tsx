@@ -1,9 +1,10 @@
 "use client";
 
 import { memo } from "react";
-import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { IconPlus } from "@/components/icons/Icons";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
+import { LAYOUT_CONSTANTS } from "@/lib/constants/design-tokens";
 import { formatLifespan } from "@/lib/utils/date-format";
 import type { PersonRecord, RelativeRelationKind } from "@/types/family";
 
@@ -41,21 +42,19 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
   const isDimmed = isSearchActive && !isSearchMatch;
   const isHighlighted = isSearchMatch || isSelected;
   const lifespan = formatLifespan(person);
+  const shortCity = person.location ? person.location.split(",")[0].trim() : null;
 
   const borderClass = isHighlighted
     ? "border-2 border-secondary"
     : isInKinshipPath
     ? "border border-secondary"
     : !person.isAlive
-    ? "border border-dashed border-font/25"
-    : "border border-font/16";
+    ? "border border-dashed border-font/22"
+    : "border border-font/10";
 
-  const staticMatchRing =
-    isSearchMatch && !isActiveSearchMatch
-      ? { boxShadow: "0 0 0 4px rgba(38, 74, 59, 0.18)" }
-      : isActiveSearchMatch
-      ? { boxShadow: "0 0 0 4px rgba(38, 74, 59, 0.18)" }
-      : undefined;
+  const matchRing = isSearchMatch
+    ? { boxShadow: "0 0 0 4px rgba(168, 70, 30, 0.18)" }
+    : undefined;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -87,25 +86,27 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         className={`w-6 h-6 rounded-full bg-primary border flex items-center justify-center transition-colors duration-150 ${
           isSelected
             ? "border-secondary text-secondary hover:bg-secondary hover:text-primary"
-            : "border-font/25 text-on-surface-muted hover:border-secondary hover:text-secondary"
+            : "border-font/22 text-on-surface-muted hover:border-secondary hover:text-secondary"
         }`}
       >
-        <IconPlus size={14} />
+        <IconPlus size={13} />
       </span>
     </button>
   );
+
+  const badgeText = isViewer ? "Anda" : kinshipLabel;
 
   return (
     <div
       className="group/node relative transition-opacity duration-200 ease-out"
       style={{
-        width: 224,
-        height: 92,
-        opacity: isDimmed ? 0.22 : 1,
-        filter: isDimmed ? "saturate(0.4)" : undefined,
+        width: LAYOUT_CONSTANTS.NODE_WIDTH,
+        height: LAYOUT_CONSTANTS.NODE_HEIGHT,
+        opacity: isDimmed ? 0.16 : 1,
+        filter: isDimmed ? "grayscale(0.5)" : undefined,
       }}
     >
-      {/* Hidden React Flow handles for exact edge routing */}
+      {/* Hidden React Flow handles aligned on exact symmetry axes */}
       <Handle type="target" position={Position.Top} id="top" />
       <Handle type="source" position={Position.Bottom} id="bottom" />
       <Handle type="target" position={Position.Left} id="left-t" />
@@ -113,38 +114,52 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
       <Handle type="target" position={Position.Right} id="right-t" />
       <Handle type="source" position={Position.Right} id="right-s" />
 
-      {/* Main Card Surface (radius 12px) */}
+      {/* Centered kinship micro-tag riding the top border */}
+      {badgeText && !isDimmed && (
+        <span
+          className={`pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 px-2 py-[2px] rounded-[4px] text-[11px] font-medium leading-none whitespace-nowrap border ${
+            isViewer || isSelected
+              ? "bg-secondary text-primary border-secondary"
+              : "bg-primary text-secondary border-font/12"
+          }`}
+        >
+          {badgeText}
+        </span>
+      )}
+
+      {/* Portrait Tile Card (184 x 132px, pure white over alabaster infinity space) */}
       <div
         key={isActiveSearchMatch ? `ripple-${rippleNonce}` : "normal"}
         role="button"
         tabIndex={0}
-        aria-label={`${person.fullName}, ${lifespan}${person.location ? `, ${person.location}` : ""}`}
+        aria-label={`${person.fullName}${badgeText ? ` (${badgeText})` : ""}, ${lifespan}${person.location ? `, ${person.location}` : ""}`}
         aria-pressed={isSelected}
         onClick={() => onSelect(person.id)}
         onKeyDown={handleKeyDown}
-        style={staticMatchRing}
-        className={`nodrag w-full h-full px-3.5 py-2.5 rounded-[12px] bg-primary ${borderClass} ${
+        style={matchRing}
+        className={`nodrag w-full h-full px-3 pt-3.5 pb-2.5 rounded-[12px] bg-primary tile-whisper ${borderClass} ${
           isActiveSearchMatch ? "spotlight-active-ripple" : ""
-        } flex items-center gap-3 hover:bg-surface-subtle transition-colors duration-150 cursor-pointer`}
+        } flex flex-col items-center justify-center text-center gap-2 hover:border-font/25 transition-colors duration-150 cursor-pointer`}
       >
-        <MemberAvatar fullName={person.fullName} photoUrl={person.photoUrl} size="md" />
+        <MemberAvatar
+          fullName={person.fullName}
+          photoUrl={person.photoUrl}
+          size="md"
+          className={!person.isAlive ? "opacity-85" : ""}
+        />
 
-        <div className="min-w-0 flex-1 flex flex-col justify-center gap-0.5">
-          {(isViewer || (kinshipLabel && isSelected)) && (
-            <span className="inline-flex self-start px-1.5 py-0.5 mb-0.5 rounded-[4px] bg-surface-subtle border border-font/16 text-[11px] font-medium text-secondary leading-none">
-              {isViewer ? "Anda" : kinshipLabel}
-            </span>
-          )}
-          <h2 className="font-display-editorial text-[15px] font-medium leading-[1.25] text-font line-clamp-2">
+        <div className="w-full min-w-0 flex flex-col items-center gap-0.5">
+          <h2 className="font-display-editorial text-[15px] font-medium leading-[1.18] tracking-[-0.01em] text-font line-clamp-2 w-full">
             {person.fullName}
           </h2>
-          <p className="text-[13px] leading-[1.25] text-on-surface-subtle tabular-nums truncate">
+          <p className="text-[12.5px] leading-[1.2] text-on-surface-subtle tabular-nums truncate w-full">
             {lifespan}
+            {shortCity ? ` · ${shortCity}` : ""}
           </p>
         </div>
       </div>
 
-      {/* Figma-style '+' quick-add handles (44x44px hit area) */}
+      {/* Contextual '+' quick-add handles (44x44px touch target) */}
       {!isDimmed && (
         <>
           {quickAddBtn("parent", "Tambah Orang Tua", "-top-6 left-1/2 -translate-x-1/2")}
