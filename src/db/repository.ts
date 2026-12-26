@@ -151,7 +151,12 @@ export async function updatePersonRepo(
   actorLabel: string | null
 ): Promise<
   | { conflict: true; latest: PersonRecord }
-  | { conflict: false; person: PersonRecord; changeLogId: string }
+  | {
+      conflict: false;
+      person: PersonRecord;
+      changeLogId: string;
+      previousPhotoUrl: string | null;
+    }
 > {
   if (!isDatabaseConfigured()) {
     return localUpdatePerson(personId, expectedVersion, forceOverwrite, patch, actorLabel);
@@ -202,7 +207,12 @@ export async function updatePersonRepo(
         afterSnapshot: afterMapped as unknown as Record<string, unknown>,
       })
       .returning({ id: changeLogs.id });
-    return { conflict: false, person: afterMapped, changeLogId: log.id };
+    return {
+      conflict: false,
+      person: afterMapped,
+      changeLogId: log.id,
+      previousPhotoUrl: beforeMapped.photoUrl,
+    };
   });
 }
 

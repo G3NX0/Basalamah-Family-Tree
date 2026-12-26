@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getInitials } from "@/lib/utils/date-format";
 
 interface MemberAvatarProps {
@@ -23,6 +23,11 @@ export function MemberAvatar({
   className = "",
 }: MemberAvatarProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [photoUrl]);
+
   const spec = SIZE_MAP[size];
   const showImage = Boolean(photoUrl && !failed);
 
@@ -34,6 +39,7 @@ export function MemberAvatar({
         width={spec.px}
         height={spec.px}
         loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className={`${spec.cls} rounded-full object-cover border border-font/12 shrink-0 bg-surface-subtle ${className}`}
       />

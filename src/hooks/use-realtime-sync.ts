@@ -34,8 +34,10 @@ export function useRealtimeSync() {
   const setSyncStatus = useFamilyStore((s) => s.setSyncStatus);
   const storageMode = useFamilyStore((s) => s.storageMode);
   const localChannelRef = useRef<BroadcastChannel | null>(null);
+  const lastRefetchAtRef = useRef<number>(0);
 
   const silentRefetch = useCallback(async () => {
+    lastRefetchAtRef.current = Date.now();
     try {
       const res = await fetch("/api/graph", { cache: "no-store" });
       if (!res.ok) return;
@@ -51,6 +53,11 @@ export function useRealtimeSync() {
       // Non-fatal
     }
   }, [replaceGraph]);
+
+  const throttledRefetch = useCallback(() => {
+    if (Date.now() - lastRefetchAtRef.current < 4000) return;
+    void silentRefetch();
+  }, [silentRefetch]);
 
   const emitLocalDelta = useCallback((delta: BroadcastPayload) => {
     try {
@@ -68,9 +75,16 @@ export function useRealtimeSync() {
     const handleOffline = () => {
       setSyncStatus("reconnecting");
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        throttledRefetch();
+      }
+    };
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener("focus", throttledRefetch);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // 1. Supabase Realtime (Presence + Broadcast) when configured
     const supabase = getSupabaseBrowserClient();
@@ -107,6 +121,8 @@ export function useRealtimeSync() {
       return () => {
         window.removeEventListener("online", handleOnline);
         window.removeEventListener("offline", handleOffline);
+        window.removeEventListener("focus", throttledRefetch);
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
         void supabase.removeChannel(channel);
       };
     }
@@ -166,6 +182,8 @@ export function useRealtimeSync() {
       return () => {
         window.removeEventListener("online", handleOnline);
         window.removeEventListener("offline", handleOffline);
+        window.removeEventListener("focus", throttledRefetch);
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
         window.removeEventListener("beforeunload", onUnload);
         window.clearInterval(interval);
         onUnload();
@@ -177,8 +195,10 @@ export function useRealtimeSync() {
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("focus", throttledRefetch);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [applyDelta, setOnlineCount, setSyncStatus, silentRefetch, storageMode]);
+  }, [applyDelta, setOnlineCount, setSyncStatus, silentRefetch, throttledRefetch, storageMode]);
 
   return { emitLocalDelta, silentRefetch };
 }

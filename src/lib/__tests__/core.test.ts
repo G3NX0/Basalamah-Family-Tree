@@ -6,6 +6,7 @@ import { computeCollapsedGraph } from "@/lib/layout/branch-collapse";
 import { wouldCreateCycle } from "@/lib/validation/cycle-guard";
 import { formatLifespan, formatPartialDate, getInitials } from "@/lib/utils/date-format";
 import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
+import { extractStorageObjectPath } from "@/lib/supabase/storage-cleanup";
 import { personFieldsSchema } from "@/lib/validation/person.schema";
 import type { FamilyGraph, PersonRecord, UnionRecord, ParentChildRecord } from "@/types/family";
 
@@ -274,5 +275,28 @@ describe("branch collapse projection", () => {
     // Parents stay visible
     expect(res.visibleGraph.persons.some((p) => p.id === "abi")).toBe(true);
     expect(res.visibleGraph.persons.some((p) => p.id === "umi")).toBe(true);
+  });
+});
+
+describe("orphan photo storage path extraction", () => {
+  it("extracts safe Supabase public object keys and local upload filenames", () => {
+    expect(
+      extractStorageObjectPath(
+        "https://abc.supabase.co/storage/v1/object/public/member-photos/photo-1.webp",
+        "member-photos"
+      )
+    ).toEqual({ kind: "supabase", path: "photo-1.webp" });
+
+    expect(extractStorageObjectPath("/uploads/uuid-123.webp")).toEqual({
+      kind: "local",
+      path: "uuid-123.webp",
+    });
+  });
+
+  it("rejects path traversal and ignores external URLs", () => {
+    expect(extractStorageObjectPath("/uploads/../secret.env")).toBeNull();
+    expect(extractStorageObjectPath("/uploads/sub/file.webp")).toBeNull();
+    expect(extractStorageObjectPath("https://example.com/avatar.png")).toBeNull();
+    expect(extractStorageObjectPath(null)).toBeNull();
   });
 });

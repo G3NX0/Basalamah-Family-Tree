@@ -11,6 +11,7 @@ import {
 } from "@/db/repository";
 import { assertEditAuthorized } from "@/lib/auth/edit-pin";
 import { broadcastGraphDeltaServer } from "@/lib/supabase/admin";
+import { cleanupOrphanPhoto } from "@/lib/supabase/storage-cleanup";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import {
   personFieldsSchema,
@@ -101,6 +102,9 @@ export async function updatePersonAction(rawInput: unknown): Promise<
     if (result.conflict) {
       return { ok: true, conflict: true, latest: result.latest };
     }
+
+    // Best-effort cleanup of replaced/cleared photo file
+    void cleanupOrphanPhoto(result.previousPhotoUrl, result.person.photoUrl);
 
     const delta: BroadcastPayload = {
       type: "GRAPH_DELTA",

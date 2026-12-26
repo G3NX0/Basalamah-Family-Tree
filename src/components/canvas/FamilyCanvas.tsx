@@ -18,7 +18,8 @@ import { IconPlus } from "@/components/icons/Icons";
 import { LAYOUT_CONSTANTS, STORAGE_KEYS } from "@/lib/constants/design-tokens";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { computeCollapsedGraph } from "@/lib/layout/branch-collapse";
-import { computeTreeLayout, type ComputedTreeLayout } from "@/lib/layout/tree-layout";
+import { type ComputedTreeLayout } from "@/lib/layout/tree-layout";
+import { computeTreeLayoutOffThread } from "@/lib/layout/tree-layout-client";
 import { useFamilyStore } from "@/store/use-family-store";
 import type { RelativeRelationKind } from "@/types/family";
 
@@ -88,18 +89,24 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
 
   useEffect(() => {
     let cancelled = false;
-    computeTreeLayout(visibleGraph)
-      .then((res) => {
-        if (cancelled) return;
-        setLayout(res);
-        setLayoutError(null);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setLayoutError(err instanceof Error ? err.message : "Gagal menghitung tata letak pohon.");
-      });
+    const delayMs = hasInitialFit.current ? 150 : 0;
+    const timer = window.setTimeout(() => {
+      computeTreeLayoutOffThread(visibleGraph)
+        .then((res) => {
+          if (cancelled) return;
+          setLayout(res);
+          setLayoutError(null);
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          setLayoutError(
+            err instanceof Error ? err.message : "Gagal menghitung tata letak pohon."
+          );
+        });
+    }, delayMs);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [structureHash]);

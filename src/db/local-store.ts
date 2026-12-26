@@ -495,7 +495,12 @@ export async function localUpdatePerson(
   actorLabel: string | null
 ): Promise<
   | { conflict: true; latest: PersonRecord }
-  | { conflict: false; person: PersonRecord; changeLogId: string }
+  | {
+      conflict: false;
+      person: PersonRecord;
+      changeLogId: string;
+      previousPhotoUrl: string | null;
+    }
 > {
   return mutateLocalDb((db) => {
     const idx = db.persons.findIndex((p) => p.id === personId && !p.deletedAt);
@@ -525,7 +530,12 @@ export async function localUpdatePerson(
       afterSnapshot: updated as unknown as Record<string, unknown>,
       createdAt: now,
     });
-    return { conflict: false, person: updated, changeLogId };
+    return {
+      conflict: false,
+      person: updated,
+      changeLogId,
+      previousPhotoUrl: existing.photoUrl,
+    };
   });
 }
 
