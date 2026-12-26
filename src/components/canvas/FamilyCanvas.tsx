@@ -45,7 +45,7 @@ interface CanvasInnerProps {
 function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) {
   const { setCenter, setViewport, zoomIn, zoomOut } = useReactFlow();
   const { zoom } = useViewport();
-  const isCompactZoom = zoom < 0.62;
+  const isCompactZoom = zoom < 0.42;
 
   const persons = useFamilyStore((s) => s.persons);
   const unions = useFamilyStore((s) => s.unions);
@@ -136,7 +136,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       void setCenter(
         pos.x + LAYOUT_CONSTANTS.NODE_WIDTH / 2 + offsetX,
         pos.y + LAYOUT_CONSTANTS.NODE_HEIGHT / 2 + offsetY,
-        { zoom: isMobile ? 0.88 : 1.0, duration: 420 }
+        { zoom: isMobile ? 0.72 : 0.95, duration: 420 }
       );
     },
     [positionByPersonId, selectedPersonId, setCenter]
