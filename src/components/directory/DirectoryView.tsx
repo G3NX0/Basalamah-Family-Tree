@@ -22,7 +22,10 @@ export function DirectoryView() {
   const directoryGenFilter = useFamilyStore((s) => s.directoryGenFilter);
   const directorySearch = useFamilyStore((s) => s.directorySearch);
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
+  const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
+
+  const activePovId = viewerPersonId ?? selectedPersonId;
 
   const setDirectoryGenFilter = useFamilyStore((s) => s.setDirectoryGenFilter);
   const requestFocusPerson = useFamilyStore((s) => s.requestFocusPerson);
@@ -157,8 +160,8 @@ export function DirectoryView() {
 
                 <div className="rounded-[12px] bg-primary tile-whisper border border-font/10 divide-y divide-font/[0.08] overflow-hidden">
                   {section.items.map((person) => {
-                    const kinship = viewerPersonId
-                      ? findKinship(viewerPersonId, person.id, graph, kinshipLocale)
+                    const kinship = activePovId
+                      ? findKinship(activePovId, person.id, graph, kinshipLocale)
                       : null;
                     const lifespan = formatLifespan(person);
                     const showNickname =

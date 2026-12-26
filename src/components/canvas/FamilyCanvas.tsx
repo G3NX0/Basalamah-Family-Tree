@@ -210,34 +210,64 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     return () => window.clearTimeout(timer);
   }, [focusRequest, focusPerson]);
 
-  // Precompute concise kinship labels for all cards when "Lihat sebagai" is active
+  // Effective POV: manual lock if chosen, otherwise dynamically follows the clicked card.
+  // When neither is set, NO kinship labels appear (clean default).
+  const activePovId = viewerPersonId ?? selectedPersonId;
+
+  // Precompute concise kinship labels for all cards when an active POV exists
   const kinshipLabelsByPersonId = useMemo(() => {
     const map = new Map<string, string>();
-    if (!viewerPersonId) return map;
+    if (!activePovId) return map;
     for (const p of persons) {
-      if (p.id === viewerPersonId) continue;
-      const res = findKinship(viewerPersonId, p.id, graph, kinshipLocale);
+      if (p.id === activePovId) continue;
+      const res = findKinship(activePovId, p.id, graph, kinshipLocale);
       if (res && res.label && res.label !== "Kerabat Jauh") {
         map.set(p.id, res.label);
       }
     }
     return map;
-  }, [viewerPersonId, persons, graph, kinshipLocale]);
+  }, [activePovId, persons, graph, kinshipLocale]);
 
-  // Active kinship path between viewer and selected node
+  // Active kinship path between locked viewer and selected node, OR immediate family edges in dynamic POV mode
   const activeKinship = useMemo(() => {
     if (!viewerPersonId || !selectedPersonId) return null;
     return findKinship(viewerPersonId, selectedPersonId, graph, kinshipLocale);
   }, [viewerPersonId, selectedPersonId, graph, kinshipLocale]);
 
-  const pathPersonSet = useMemo(
-    () => new Set(activeKinship?.pathPersonIds ?? []),
-    [activeKinship]
-  );
-  const pathUnionSet = useMemo(
-    () => new Set(activeKinship?.pathUnionIds ?? []),
-    [activeKinship]
-  );
+  const { pathPersonSet, pathUnionSet } = useMemo(() => {
+    if (activeKinship) {
+      return {
+        pathPersonSet: new Set(activeKinship.pathPersonIds),
+        pathUnionSet: new Set(activeKinship.pathUnionIds),
+      };
+    }
+    // Dynamic POV mode: highlight the selected person's immediate family unions (parents, spouse, children)
+    if (!viewerPersonId && selectedPersonId) {
+      const uIds = new Set<string>();
+      const pIds = new Set<string>([selectedPersonId]);
+      for (const u of unions) {
+        if (u.partner1Id === selectedPersonId || u.partner2Id === selectedPersonId) {
+          uIds.add(u.id);
+          pIds.add(u.partner1Id);
+          if (u.partner2Id) pIds.add(u.partner2Id);
+        }
+      }
+      for (const pc of parentChild) {
+        if (pc.childId === selectedPersonId) {
+          uIds.add(pc.unionId);
+          const u = unions.find((x) => x.id === pc.unionId);
+          if (u) {
+            pIds.add(u.partner1Id);
+            if (u.partner2Id) pIds.add(u.partner2Id);
+          }
+        } else if (uIds.has(pc.unionId)) {
+          pIds.add(pc.childId);
+        }
+      }
+      return { pathPersonSet: pIds, pathUnionSet: uIds };
+    }
+    return { pathPersonSet: new Set<string>(), pathUnionSet: new Set<string>() };
+  }, [activeKinship, viewerPersonId, selectedPersonId, unions, parentChild]);
 
   const handleSelectNode = useCallback(
     (personId: string) => {
@@ -278,7 +308,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           isActiveSearchMatch,
           rippleNonce,
           isInKinshipPath: pathPersonSet.has(p.id),
-          isViewer: viewerPersonId === p.id,
+          isViewer: activePovId === p.id,
           kinshipLabel: kinshipLabelsByPersonId.get(p.id) ?? null,
           onSelect: handleSelectNode,
           onQuickAdd: handleQuickAdd,
@@ -318,7 +348,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     rippleNonce,
     pathPersonSet,
     pathUnionSet,
-    viewerPersonId,
+    activePovId,
     kinshipLabelsByPersonId,
     handleSelectNode,
     handleQuickAdd,

@@ -16,11 +16,13 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
 
   const persons = useFamilyStore((s) => s.persons);
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
+  const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
   const setViewerPersonId = useFamilyStore((s) => s.setViewerPersonId);
   const setKinshipLocale = useFamilyStore((s) => s.setKinshipLocale);
 
-  const viewer = persons.find((p) => p.id === viewerPersonId) ?? null;
+  const activePovId = viewerPersonId ?? selectedPersonId;
+  const activePovPerson = persons.find((p) => p.id === activePovId) ?? null;
 
   useEffect(() => {
     if (!open) return;
@@ -54,18 +56,18 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`Sudut pandang: ${viewer ? viewer.nickname || viewer.fullName : "Belum dipilih"}. ${isOffline ? "Koneksi terputus" : `${onlineCount} sedang melihat`}`}
+        aria-label={`Sudut pandang: ${activePovPerson ? activePovPerson.nickname || activePovPerson.fullName : "Otomatis (tanpa default)"}. ${isOffline ? "Koneksi terputus" : `${onlineCount} sedang melihat`}`}
         onClick={() => setOpen((v) => !v)}
         className="min-h-[44px] px-2 sm:px-3.5 py-1.5 rounded-[12px] bg-primary hud-whisper border border-font/10 text-font text-[12px] sm:text-[13px] font-medium inline-flex items-center gap-1 sm:gap-2 hover:bg-surface-subtle transition-colors whitespace-nowrap"
       >
         <IconUsers size={15} className="text-on-surface-muted shrink-0 hidden sm:block" />
         <span className="max-w-[44px] sm:max-w-[130px] truncate">
-          {viewer ? (
-            viewer.nickname || viewer.fullName
+          {activePovPerson ? (
+            activePovPerson.nickname || activePovPerson.fullName
           ) : (
             <>
-              <span className="sm:hidden">Saya</span>
-              <span className="hidden sm:inline">Lihat sebagai</span>
+              <span className="sm:hidden">POV</span>
+              <span className="hidden sm:inline">Sudut Pandang</span>
             </>
           )}
         </span>
@@ -101,7 +103,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
               onChange={(e) => setViewerPersonId(e.target.value || null)}
               className="min-h-[44px] w-full px-3 rounded-[8px] bg-primary border border-font/16 text-[14px] text-font focus:border-secondary"
             >
-              <option value="">Belum dipilih</option>
+              <option value="">Otomatis (ikut kartu diklik)</option>
               {sortedPersons.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.fullName}
@@ -109,7 +111,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
               ))}
             </select>
             <p className="text-[13px] text-on-surface-subtle leading-[1.4]">
-              Tersimpan lokal di perangkat ini. Label panggilan kerabat akan tampil tipis di setiap kartu.
+              Default tanpa penyebutan. Klik kartu mana saja untuk melihat panggilan dari sudut pandang orang tersebut, atau kunci satu nama di atas.
             </p>
           </div>
 

@@ -46,7 +46,10 @@ export function MemberDetailView({
   const unions = useFamilyStore((s) => s.unions);
   const parentChild = useFamilyStore((s) => s.parentChild);
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
+  const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
+
+  const activePovId = viewerPersonId ?? selectedPersonId;
 
   const graph = useMemo(
     () => ({ persons, unions, parentChild }),
@@ -54,9 +57,10 @@ export function MemberDetailView({
   );
 
   const kinship = useMemo(() => {
-    if (!viewerPersonId) return null;
-    return findKinship(viewerPersonId, person.id, graph, kinshipLocale);
-  }, [viewerPersonId, person.id, graph, kinshipLocale]);
+    if (!activePovId) return null;
+    if (activePovId === person.id && !viewerPersonId) return null;
+    return findKinship(activePovId, person.id, graph, kinshipLocale);
+  }, [activePovId, viewerPersonId, person.id, graph, kinshipLocale]);
 
   const generationLabel = useMemo(() => {
     const ranks = computeGenerationRanks(graph);

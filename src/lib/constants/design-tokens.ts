@@ -15,7 +15,7 @@ export const REALTIME_CHANNEL = "family-tree:main";
 export const LOCAL_BROADCAST_CHANNEL = "silsilah-keluarga-sync";
 
 export const STORAGE_KEYS = {
-  VIEWER_ID: "silsilah:viewerPersonId",
+  VIEWER_ID: "silsilah:lockedPovId",
   KINSHIP_LOCALE: "silsilah:kinshipLocale",
   SESSION_ID: "silsilah:sessionId",
   THEME: "silsilah:theme",

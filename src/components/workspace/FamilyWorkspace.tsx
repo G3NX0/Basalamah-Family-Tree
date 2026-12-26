@@ -89,7 +89,7 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
   const handleFocusMe = useCallback(() => {
     if (!viewerPersonId) {
       showToast({
-        message: "Pilih nama Anda di tombol 'Lihat sebagai' di kanan atas.",
+        message: "Pilih nama di 'Sudut Pandang' kanan atas untuk mengunci posisi Anda.",
       });
       return;
     }
