@@ -41,6 +41,7 @@ interface FamilyStoreState {
   viewMode: ViewMode;
   selectedPersonId: string | null;
   panelMode: "view" | "edit";
+  mobileDetailOpen: boolean;
   quickAddContext: QuickAddContext | null;
   directoryGenFilter: string;
   directorySearch: string;
@@ -71,6 +72,7 @@ interface FamilyStoreState {
   setViewMode: (mode: ViewMode) => void;
   selectPerson: (personId: string | null, panelMode?: "view" | "edit") => void;
   setPanelMode: (mode: "view" | "edit") => void;
+  setMobileDetailOpen: (open: boolean) => void;
   openQuickAdd: (context: QuickAddContext) => void;
   closeQuickAdd: () => void;
   setDirectoryGenFilter: (filter: string) => void;
@@ -126,6 +128,7 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
   viewMode: "canvas",
   selectedPersonId: null,
   panelMode: "view",
+  mobileDetailOpen: false,
   quickAddContext: null,
   directoryGenFilter: "all",
   directorySearch: "",
@@ -195,9 +198,33 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
   setViewMode: (viewMode) => set({ viewMode }),
 
   selectPerson: (selectedPersonId, panelMode = "view") =>
-    set({ selectedPersonId, panelMode, conflictState: null }),
+    set((s) => {
+      if (!selectedPersonId) {
+        return {
+          selectedPersonId: null,
+          panelMode: "view",
+          mobileDetailOpen: false,
+          conflictState: null,
+        };
+      }
+      if (selectedPersonId === s.selectedPersonId) {
+        return {
+          panelMode,
+          mobileDetailOpen: true,
+          conflictState: null,
+        };
+      }
+      return {
+        selectedPersonId,
+        panelMode,
+        mobileDetailOpen: panelMode === "edit",
+        conflictState: null,
+      };
+    }),
 
   setPanelMode: (panelMode) => set({ panelMode, conflictState: null }),
+
+  setMobileDetailOpen: (mobileDetailOpen) => set({ mobileDetailOpen }),
 
   openQuickAdd: (quickAddContext) => set({ quickAddContext }),
   closeQuickAdd: () => set({ quickAddContext: null }),
@@ -247,6 +274,7 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
       viewMode: "canvas",
       selectedPersonId: personId,
       panelMode: "view",
+      mobileDetailOpen: false,
       focusRequest: { personId, nonce: (s.focusRequest?.nonce ?? 0) + 1 },
       rippleNonce: s.rippleNonce + 1,
     })),
@@ -340,21 +368,24 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
         searchMatchIds: matches,
         activeMatchIndex: Math.min(s.activeMatchIndex, Math.max(0, matches.length - 1)),
         selectedPersonId: selectedStillExists ? s.selectedPersonId : null,
+        mobileDetailOpen: selectedStillExists ? s.mobileDetailOpen : false,
         seenMutationIds: [...s.seenMutationIds.slice(-49), delta.mutationId],
       };
     }),
 
   replaceGraph: (graph) =>
-    set((s) => ({
-      persons: graph.persons,
-      unions: graph.unions,
-      parentChild: graph.parentChild,
-      searchMatchIds: s.searchQuery ? computeMatches(graph.persons, s.searchQuery) : [],
-      selectedPersonId:
-        s.selectedPersonId && graph.persons.some((p) => p.id === s.selectedPersonId)
-          ? s.selectedPersonId
-          : null,
-    })),
+    set((s) => {
+      const selectedStillExists =
+        s.selectedPersonId && graph.persons.some((p) => p.id === s.selectedPersonId);
+      return {
+        persons: graph.persons,
+        unions: graph.unions,
+        parentChild: graph.parentChild,
+        searchMatchIds: s.searchQuery ? computeMatches(graph.persons, s.searchQuery) : [],
+        selectedPersonId: selectedStillExists ? s.selectedPersonId : null,
+        mobileDetailOpen: selectedStillExists ? s.mobileDetailOpen : false,
+      };
+    }),
 
   pushUndo: (entry) =>
     set((s) => ({

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { IconClose } from "@/components/icons/Icons";
+import { MemberAvatar } from "@/components/shared/MemberAvatar";
+import { formatLifespan } from "@/lib/utils/date-format";
 import { MemberDetailView } from "./MemberDetailView";
 import { MemberQuickEditForm, type PersonFormValues } from "./MemberQuickEditForm";
 import { softDeletePersonAction, updatePersonAction } from "@/actions/person.actions";
@@ -16,6 +18,7 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   const persons = useFamilyStore((s) => s.persons);
   const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const panelMode = useFamilyStore((s) => s.panelMode);
+  const mobileDetailOpen = useFamilyStore((s) => s.mobileDetailOpen);
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
   const conflictState = useFamilyStore((s) => s.conflictState);
   const syncStatus = useFamilyStore((s) => s.syncStatus);
@@ -23,6 +26,7 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
 
   const selectPerson = useFamilyStore((s) => s.selectPerson);
   const setPanelMode = useFamilyStore((s) => s.setPanelMode);
+  const setMobileDetailOpen = useFamilyStore((s) => s.setMobileDetailOpen);
   const openQuickAdd = useFamilyStore((s) => s.openQuickAdd);
   const applyDelta = useFamilyStore((s) => s.applyDelta);
   const pushUndo = useFamilyStore((s) => s.pushUndo);
@@ -56,12 +60,13 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (panelMode === "edit") setPanelMode("view");
+        else if (mobileDetailOpen) setMobileDetailOpen(false);
         else selectPerson(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [person, panelMode, selectPerson, setPanelMode, viewMode]);
+  }, [person, panelMode, mobileDetailOpen, selectPerson, setPanelMode, setMobileDetailOpen, viewMode]);
 
   if (!person || viewMode !== "canvas") return null;
 
@@ -190,20 +195,69 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
     setDragOffsetY(0);
   };
 
+  const shortCity = person.location ? person.location.split(",")[0].trim() : null;
+  const peekMeta = `${formatLifespan(person)}${shortCity ? ` · ${shortCity}` : ""}`;
+
   return (
-    <aside
-      key={person.id}
-      aria-label={`Detail ${person.fullName}`}
-      style={{
-        transform: dragOffsetY !== 0 ? `translate3d(0, ${dragOffsetY}px, 0)` : undefined,
-        transition: isDragging ? "none" : "height 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-      }}
-      className={`animate-sheet-in fixed z-40 bg-primary hud-whisper border border-font/12 flex flex-col overflow-hidden
-        left-0 right-0 bottom-0 rounded-t-[16px]
-        max-lg:[@media(max-height:520px)]:left-auto max-lg:[@media(max-height:520px)]:top-[78px] max-lg:[@media(max-height:520px)]:right-3 max-lg:[@media(max-height:520px)]:bottom-3 max-lg:[@media(max-height:520px)]:w-[320px] max-lg:[@media(max-height:520px)]:h-auto max-lg:[@media(max-height:520px)]:rounded-[12px]
-        lg:rounded-[12px] lg:left-auto lg:top-[76px] lg:right-5 lg:bottom-5 lg:w-[376px]
-        ${expandedMobile ? "h-[90dvh]" : "h-[60dvh]"} lg:h-auto`}
-    >
+    <>
+      {/* Mobile Portrait Mini Peek Bar (keeps canvas & lineage lines visible) */}
+      {!mobileDetailOpen && (
+        <div
+          role="region"
+          aria-label={`Ringkasan ${person.fullName}`}
+          className="lg:hidden max-lg:[@media(max-height:520px)]:hidden fixed bottom-4 left-3 right-3 z-40 rounded-[12px] bg-primary hud-whisper border border-font/14 px-3.5 py-2.5 flex items-center gap-3 animate-sheet-in"
+        >
+          <MemberAvatar
+            fullName={person.fullName}
+            photoUrl={person.photoUrl}
+            size="sm"
+            className={!person.isAlive ? "opacity-85" : ""}
+          />
+          <button
+            type="button"
+            onClick={() => setMobileDetailOpen(true)}
+            className="flex-1 min-w-0 text-left flex flex-col gap-0.5 py-0.5"
+          >
+            <span className="font-display-editorial text-[16px] font-semibold leading-[1.2] text-font truncate">
+              {person.fullName}
+            </span>
+            <span className="text-[13px] leading-[1.2] text-on-surface-muted tabular-nums truncate">
+              {peekMeta}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileDetailOpen(true)}
+            className="min-h-[40px] px-3.5 rounded-[8px] bg-secondary text-on-secondary text-[13.5px] font-medium shrink-0 hover:opacity-92 transition-opacity"
+          >
+            Detail
+          </button>
+          <button
+            type="button"
+            aria-label="Tutup pilihan"
+            onClick={() => selectPerson(null)}
+            className="w-10 h-10 -mr-1 rounded-[8px] flex items-center justify-center text-font hover:bg-btn-hover transition-colors shrink-0"
+          >
+            <IconClose size={17} />
+          </button>
+        </div>
+      )}
+
+      <aside
+        key={person.id}
+        aria-label={`Detail ${person.fullName}`}
+        style={{
+          transform: dragOffsetY !== 0 ? `translate3d(0, ${dragOffsetY}px, 0)` : undefined,
+          transition: isDragging ? "none" : "height 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+        className={`animate-sheet-in fixed z-40 bg-primary hud-whisper border border-font/12 ${
+          mobileDetailOpen ? "flex" : "hidden lg:flex max-lg:[@media(max-height:520px)]:flex"
+        } flex-col overflow-hidden
+          left-0 right-0 bottom-0 rounded-t-[16px]
+          max-lg:[@media(max-height:520px)]:left-auto max-lg:[@media(max-height:520px)]:top-[78px] max-lg:[@media(max-height:520px)]:right-3 max-lg:[@media(max-height:520px)]:bottom-3 max-lg:[@media(max-height:520px)]:w-[320px] max-lg:[@media(max-height:520px)]:h-auto max-lg:[@media(max-height:520px)]:rounded-[12px]
+          lg:rounded-[12px] lg:left-auto lg:top-[76px] lg:right-5 lg:bottom-5 lg:w-[376px]
+          ${expandedMobile ? "h-[90dvh]" : "h-[60dvh]"} lg:h-auto`}
+      >
       {/* Interactive Mobile Drag Handle (drag down to close, drag up to expand) */}
       <div
         role="button"
@@ -271,6 +325,7 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
           />
         )}
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

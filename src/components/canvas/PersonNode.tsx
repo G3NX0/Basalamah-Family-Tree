@@ -18,6 +18,7 @@ export interface PersonNodeData extends Record<string, unknown> {
   isInKinshipPath: boolean;
   isViewer: boolean;
   kinshipLabel: string | null;
+  isCompactZoom: boolean;
   onSelect: (personId: string) => void;
   onQuickAdd: (personId: string, relation: RelativeRelationKind) => void;
 }
@@ -35,6 +36,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     isInKinshipPath,
     isViewer,
     kinshipLabel,
+    isCompactZoom,
     onSelect,
     onQuickAdd,
   } = data;
@@ -149,13 +151,21 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         />
 
         <div className="w-full min-w-0 flex flex-col items-center gap-0.5">
-          <h2 className="font-display-editorial text-[15px] font-medium leading-[1.18] tracking-[-0.01em] text-font line-clamp-2 w-full">
+          <h2
+            className={`font-display-editorial font-semibold tracking-[-0.01em] text-font line-clamp-2 w-full ${
+              isCompactZoom
+                ? "text-[18px] leading-[1.12]"
+                : "text-[16px] leading-[1.15]"
+            }`}
+          >
             {person.fullName}
           </h2>
-          <p className="text-[12.5px] leading-[1.2] text-on-surface-subtle tabular-nums truncate w-full">
-            {lifespan}
-            {shortCity ? ` · ${shortCity}` : ""}
-          </p>
+          {!isCompactZoom && (
+            <p className="text-[13px] font-medium leading-[1.2] text-on-surface-muted tabular-nums truncate w-full">
+              {lifespan}
+              {shortCity ? ` · ${shortCity}` : ""}
+            </p>
+          )}
         </div>
       </div>
 

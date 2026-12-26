@@ -28,12 +28,17 @@ export function FloatingBottomDock({
 }: FloatingBottomDockProps) {
   const openQuickAdd = useFamilyStore((s) => s.openQuickAdd);
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
+  const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const undoCount = useFamilyStore((s) => s.undoStack.length);
   const syncStatus = useFamilyStore((s) => s.syncStatus);
   const isOffline = syncStatus === "reconnecting";
 
   return (
-    <div className="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[calc(100vw-24px)]">
+    <div
+      className={`fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[calc(100vw-24px)] ${
+        selectedPersonId ? "max-lg:[@media(min-height:521px)]:hidden" : ""
+      }`}
+    >
       {/* HUD blur 2 of 2 */}
       <div className="flex items-center gap-1 px-1.5 py-1.5 rounded-[12px] bg-primary/92 backdrop-blur-sm border border-font/10 hud-whisper overflow-x-auto">
         <button

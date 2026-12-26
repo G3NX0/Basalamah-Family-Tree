@@ -43,6 +43,7 @@ interface CanvasInnerProps {
 function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) {
   const { setCenter, setViewport, zoomIn, zoomOut } = useReactFlow();
   const { zoom } = useViewport();
+  const isCompactZoom = zoom < 0.62;
 
   const persons = useFamilyStore((s) => s.persons);
   const unions = useFamilyStore((s) => s.unions);
@@ -113,9 +114,9 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       if (!pos) return;
       const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
       const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-      // Offset slightly so selected node is not hidden by right side panel or bottom sheet
+      // Offset slightly so selected node is not hidden by right side panel or bottom peek bar
       const offsetX = isDesktop && selectedPersonId ? 150 : 0;
-      const offsetY = isMobile ? 100 : 0;
+      const offsetY = isMobile ? 40 : 0;
       void setCenter(
         pos.x + LAYOUT_CONSTANTS.NODE_WIDTH / 2 + offsetX,
         pos.y + LAYOUT_CONSTANTS.NODE_HEIGHT / 2 + offsetY,
@@ -161,6 +162,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
         const vh = typeof window !== "undefined" ? window.innerHeight : 900;
         const isShortLandscape = vh < 520;
+        const isMobilePortrait = vw < 768 && !isShortLandscape;
         const topPad = isShortLandscape ? 68 : vw < 1024 ? 76 : 96;
         const bottomPad = isShortLandscape ? 72 : vw < 768 ? 84 : 96;
         const sidePad = vw < 768 ? 16 : 48;
@@ -169,9 +171,16 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         const minY = layout.bounds.minY - 18;
         const treeW = Math.max(1, layout.bounds.maxX - layout.bounds.minX);
         const treeH = Math.max(1, layout.bounds.maxY - minY);
-        const targetZoom = Math.max(0.22, Math.min(0.95, availW / treeW, availH / treeH));
-        const x = sidePad + (availW - treeW * targetZoom) / 2 - layout.bounds.minX * targetZoom;
-        const y = topPad + (availH - treeH * targetZoom) / 2 - minY * targetZoom;
+        const fitZoom = Math.min(0.95, availW / treeW, availH / treeH);
+        const targetZoom = isMobilePortrait
+          ? Math.max(0.78, fitZoom)
+          : Math.max(0.22, fitZoom);
+        const x = isMobilePortrait
+          ? vw / 2 - ((layout.bounds.minX + layout.bounds.maxX) / 2) * targetZoom
+          : sidePad + (availW - treeW * targetZoom) / 2 - layout.bounds.minX * targetZoom;
+        const y = isMobilePortrait && treeH * targetZoom > availH
+          ? topPad + 12 - minY * targetZoom
+          : topPad + (availH - treeH * targetZoom) / 2 - minY * targetZoom;
         void setViewport({ x, y, zoom: targetZoom }, { duration });
       };
       const timer = window.setTimeout(() => computeAndSet(0), 40);
@@ -310,6 +319,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           isInKinshipPath: pathPersonSet.has(p.id),
           isViewer: activePovId === p.id,
           kinshipLabel: kinshipLabelsByPersonId.get(p.id) ?? null,
+          isCompactZoom,
           onSelect: handleSelectNode,
           onQuickAdd: handleQuickAdd,
         },
@@ -350,6 +360,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     pathUnionSet,
     activePovId,
     kinshipLabelsByPersonId,
+    isCompactZoom,
     handleSelectNode,
     handleQuickAdd,
   ]);
