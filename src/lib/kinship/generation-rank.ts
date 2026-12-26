@@ -1,3 +1,4 @@
+import { findPortalUnionIds } from "@/lib/layout/portal-unions";
 import type { FamilyGraph, KinshipLocale } from "@/types/family";
 
 export type GenerationBucket =
@@ -67,6 +68,7 @@ export function getRelativeGenerationLabel(
 export function computeGenerationRanks(graph: FamilyGraph): Map<string, number> {
   const rank = new Map<string, number>();
   const unionById = new Map(graph.unions.map((u) => [u.id, u]));
+  const portalUnionIds = findPortalUnionIds(graph);
 
   for (const p of graph.persons) {
     rank.set(p.id, 0);
@@ -89,9 +91,10 @@ export function computeGenerationRanks(graph: FamilyGraph): Map<string, number> 
       }
     }
 
-    // Align spouses on the same generation level
+    // Align spouses on the same generation level (skip cross-branch portal unions
+    // so cousin marriages across generations stay on their true biological row)
     for (const u of graph.unions) {
-      if (!u.partner2Id) continue;
+      if (!u.partner2Id || portalUnionIds.has(u.id)) continue;
       if (!rank.has(u.partner1Id) || !rank.has(u.partner2Id)) continue;
       const r1 = rank.get(u.partner1Id)!;
       const r2 = rank.get(u.partner2Id)!;

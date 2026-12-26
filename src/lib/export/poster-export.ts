@@ -118,6 +118,7 @@ export function buildFamilyPosterSvg(
 
   const personPos = new Map(layout.persons.map((p) => [p.person.id, p]));
   const unionPos = new Map(layout.unions.map((u) => [u.union.id, u]));
+  const portalUnionSet = new Set(layout.portalUnionIds ?? []);
 
   const parts: string[] = [];
   parts.push(
@@ -153,7 +154,7 @@ export function buildFamilyPosterSvg(
     const uy = uItem.y + LAYOUT_CONSTANTS.UNION_SIZE / 2 + offsetY;
     const dash = u.status === "DIVORCED" || u.status === "WIDOWED" ? ' stroke-dasharray="4 4"' : "";
 
-    if (p1 && p2) {
+    if (p1 && p2 && !portalUnionSet.has(u.id)) {
       const p1Left = p1.x <= p2.x;
       const left = p1Left ? p1 : p2;
       const right = p1Left ? p2 : p1;

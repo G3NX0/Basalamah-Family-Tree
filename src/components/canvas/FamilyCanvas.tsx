@@ -11,7 +11,7 @@ import {
   type Edge,
   type Node,
 } from "@xyflow/react";
-import { PersonNode, type PersonFlowNode } from "./PersonNode";
+import { PersonNode, type PersonFlowNode, type PortalSpouseLink } from "./PersonNode";
 import { UnionNode, type UnionFlowNode } from "./UnionNode";
 import { LineageEdge, type LineageFlowEdge } from "./LineageEdge";
 import { IconPlus } from "@/components/icons/Icons";
@@ -343,6 +343,32 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   const isSearchActive = searchQuery.trim().length > 0;
   const searchMatchSet = useMemo(() => new Set(searchMatchIds), [searchMatchIds]);
 
+  const portalUnionSet = useMemo(
+    () => new Set(layout?.portalUnionIds ?? []),
+    [layout]
+  );
+
+  const portalLinksByPersonId = useMemo(() => {
+    const map = new Map<string, PortalSpouseLink[]>();
+    if (!layout || portalUnionSet.size === 0) return map;
+    const personById = new Map(persons.map((p) => [p.id, p]));
+    const pushLink = (ownerId: string, spouseId: string) => {
+      const spouse = personById.get(spouseId);
+      if (!spouse) return;
+      const role = spouse.gender === "M" ? "Suami" : spouse.gender === "F" ? "Istri" : "Pasangan";
+      const shortName = spouse.nickname?.trim() || spouse.fullName.split(" ")[0];
+      const list = map.get(ownerId) ?? [];
+      list.push({ spouseId, label: `${role}: ${shortName}` });
+      map.set(ownerId, list);
+    };
+    for (const u of visibleGraph.unions) {
+      if (!portalUnionSet.has(u.id) || !u.partner2Id) continue;
+      pushLink(u.partner1Id, u.partner2Id);
+      pushLink(u.partner2Id, u.partner1Id);
+    }
+    return map;
+  }, [layout, portalUnionSet, persons, visibleGraph.unions]);
+
   const nodes: Node[] = useMemo(() => {
     if (!layout) return [];
     const personNodes: PersonFlowNode[] = layout.persons.map((item) => {
@@ -368,7 +394,12 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           isViewer: activePovId === p.id,
           kinshipLabel: kinshipLabelsByPersonId.get(p.id) ?? null,
           isCompactZoom,
+          portalLinks: portalLinksByPersonId.get(p.id) ?? [],
           onSelect: handleSelectNode,
+          onFocusPerson: (id: string) => {
+            selectPerson(id, "view");
+            focusPerson(id);
+          },
           onQuickAdd: handleQuickAdd,
         },
       };
@@ -414,6 +445,9 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     activePovId,
     kinshipLabelsByPersonId,
     isCompactZoom,
+    portalLinksByPersonId,
+    selectPerson,
+    focusPerson,
     childCountByUnionId,
     collapsedUnionIds,
     hiddenCountByUnionId,
@@ -438,7 +472,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         Boolean(u.partner2Id && searchMatchSet.has(u.partner2Id));
       const isDimmed = isSearchActive && !touchesMatch;
 
-      if (p1 && p2) {
+      if (p1 && p2 && !portalUnionSet.has(u.id)) {
         const p1Left = p1.x <= p2.x;
         const leftId = p1Left ? u.partner1Id : u.partner2Id!;
         const rightId = p1Left ? u.partner2Id! : u.partner1Id;
@@ -506,7 +540,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     }
 
     return out;
-  }, [layout, visibleGraph.parentChild, pathUnionSet, pathPersonSet, isSearchActive, searchMatchSet]);
+  }, [layout, visibleGraph.parentChild, portalUnionSet, pathUnionSet, pathPersonSet, isSearchActive, searchMatchSet]);
 
   if (persons.length === 0) {
     return (

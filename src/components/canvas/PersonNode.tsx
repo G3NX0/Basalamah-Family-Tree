@@ -9,6 +9,11 @@ import { formatLifespan } from "@/lib/utils/date-format";
 import { getDeceasedHonorific } from "@/lib/utils/generation-cohort";
 import type { PersonRecord, RelativeRelationKind } from "@/types/family";
 
+export interface PortalSpouseLink {
+  spouseId: string;
+  label: string;
+}
+
 export interface PersonNodeData extends Record<string, unknown> {
   person: PersonRecord;
   isSelected: boolean;
@@ -20,7 +25,9 @@ export interface PersonNodeData extends Record<string, unknown> {
   isViewer: boolean;
   kinshipLabel: string | null;
   isCompactZoom: boolean;
+  portalLinks: PortalSpouseLink[];
   onSelect: (personId: string) => void;
+  onFocusPerson: (personId: string) => void;
   onQuickAdd: (personId: string, relation: RelativeRelationKind) => void;
 }
 
@@ -38,7 +45,9 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     isViewer,
     kinshipLabel,
     isCompactZoom,
+    portalLinks,
     onSelect,
+    onFocusPerson,
     onQuickAdd,
   } = data;
 
@@ -174,6 +183,26 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
           )}
         </div>
       </div>
+
+      {/* Cross-branch / cross-generation marriage portal badges */}
+      {portalLinks.length > 0 && !isDimmed && !isCompactZoom && (
+        <div className="nodrag nopan pointer-events-auto absolute -bottom-7 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 whitespace-nowrap">
+          {portalLinks.map((link) => (
+            <button
+              key={link.spouseId}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onFocusPerson(link.spouseId);
+              }}
+              title={`Lihat pasangan: ${link.label}`}
+              className="px-2 py-[2px] rounded-[4px] bg-primary border border-secondary/70 text-[10.5px] font-medium text-secondary hover:bg-secondary hover:text-on-secondary transition-colors cursor-pointer"
+            >
+              {link.label} ↗
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Contextual '+' quick-add handles (44x44px touch target) */}
       {!isDimmed && (

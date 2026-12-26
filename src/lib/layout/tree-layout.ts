@@ -1,6 +1,7 @@
 import ELK from "elkjs/lib/elk.bundled.js";
 import { LAYOUT_CONSTANTS } from "@/lib/constants/design-tokens";
 import { computeGenerationRanks } from "@/lib/kinship/generation-rank";
+import { findPortalUnionIds } from "@/lib/layout/portal-unions";
 import { compareByBirthDate } from "@/lib/utils/date-format";
 import type { FamilyGraph, PersonRecord, UnionRecord } from "@/types/family";
 
@@ -24,6 +25,7 @@ export interface PositionedUnion {
 export interface ComputedTreeLayout {
   persons: PositionedPerson[];
   unions: PositionedUnion[];
+  portalUnionIds: string[];
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
@@ -52,6 +54,7 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     return {
       persons: [],
       unions: [],
+      portalUnionIds: [],
       bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
     };
   }
@@ -59,14 +62,15 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
   const personById = new Map(graph.persons.map((p) => [p.id, p]));
   const unionById = new Map(graph.unions.map((u) => [u.id, u]));
   const ranks = computeGenerationRanks(graph);
+  const portalUnionSet = findPortalUnionIds(graph);
 
-  // Build pair-union connected components (spouse groups)
+  // Build pair-union connected components (spouse groups, excluding cross-branch portal unions)
   const spouseAdj = new Map<string, Set<string>>();
   for (const p of graph.persons) spouseAdj.set(p.id, new Set());
   const pairUnionsByPerson = new Map<string, UnionRecord[]>();
 
   for (const u of graph.unions) {
-    if (!u.partner2Id) continue;
+    if (!u.partner2Id || portalUnionSet.has(u.id)) continue;
     if (!personById.has(u.partner1Id) || !personById.has(u.partner2Id)) continue;
     spouseAdj.get(u.partner1Id)!.add(u.partner2Id);
     spouseAdj.get(u.partner2Id)!.add(u.partner1Id);
@@ -126,7 +130,7 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     });
 
     const clusterUnions = graph.unions.filter((u) => {
-      if (u.partner2Id) {
+      if (u.partner2Id && !portalUnionSet.has(u.id)) {
         return memberSet.has(u.partner1Id) && memberSet.has(u.partner2Id);
       }
       return memberSet.has(u.partner1Id);
@@ -134,7 +138,12 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
 
     const unionOffsets = new Map<string, number>();
     for (const u of clusterUnions) {
-      if (u.partner2Id && memberOffsets.has(u.partner1Id) && memberOffsets.has(u.partner2Id)) {
+      if (
+        u.partner2Id &&
+        !portalUnionSet.has(u.id) &&
+        memberOffsets.has(u.partner1Id) &&
+        memberOffsets.has(u.partner2Id)
+      ) {
         const x1 = memberOffsets.get(u.partner1Id)!;
         const x2 = memberOffsets.get(u.partner2Id)!;
         const left = Math.min(x1, x2);
@@ -287,7 +296,11 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     }
 
     for (const union of cluster.unions) {
-      const isPair = Boolean(union.partner2Id && personById.has(union.partner2Id));
+      const isPair = Boolean(
+        union.partner2Id &&
+          !portalUnionSet.has(union.id) &&
+          personById.has(union.partner2Id)
+      );
       const ux = base.x + (cluster.unionOffsets.get(union.id) ?? NODE_WIDTH / 2 - UNION_SIZE / 2);
       const uy = isPair ? base.y + NODE_HEIGHT / 2 - UNION_SIZE / 2 : base.y + NODE_HEIGHT - UNION_SIZE / 2;
       positionedUnions.push({
@@ -303,6 +316,7 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
   return {
     persons: positionedPersons,
     unions: positionedUnions,
+    portalUnionIds: [...portalUnionSet],
     bounds: {
       minX: Number.isFinite(minX) ? minX : 0,
       minY: Number.isFinite(minY) ? minY : 0,

@@ -3,6 +3,7 @@ import { findKinship } from "@/lib/kinship/relationship-engine";
 import { computeGenerationRanks, rankToBucket } from "@/lib/kinship/generation-rank";
 import { computeTreeLayout } from "@/lib/layout/tree-layout";
 import { computeCollapsedGraph } from "@/lib/layout/branch-collapse";
+import { findPortalUnionIds } from "@/lib/layout/portal-unions";
 import { wouldCreateCycle } from "@/lib/validation/cycle-guard";
 import { formatLifespan, formatPartialDate, getInitials } from "@/lib/utils/date-format";
 import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
@@ -347,5 +348,27 @@ describe("orphan photo storage path extraction", () => {
     expect(extractStorageObjectPath("/uploads/sub/file.webp")).toBeNull();
     expect(extractStorageObjectPath("https://example.com/avatar.png")).toBeNull();
     expect(extractStorageObjectPath(null)).toBeNull();
+  });
+});
+
+describe("cross-branch portal unions", () => {
+  it("flags cousin marriages sharing a common ancestor without affecting unrelated spouses", () => {
+    const graph = buildSampleGraph();
+    // Add cross-generation cousin marriage between sepupu-p (Gen 3) and keponakan (Gen 4)
+    graph.unions.push({
+      id: "u-cousin",
+      partner1Id: "keponakan",
+      partner2Id: "sepupu-p",
+      status: "MARRIED",
+      marriageYear: null,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    });
+    const portals = findPortalUnionIds(graph);
+    expect(portals.has("u-cousin")).toBe(true);
+    expect(portals.has("u-parents")).toBe(false);
+    expect(portals.has("u-azam")).toBe(false);
   });
 });
