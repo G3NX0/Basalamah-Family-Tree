@@ -4,6 +4,7 @@ import { computeGenerationRanks, rankToBucket } from "@/lib/kinship/generation-r
 import { computeTreeLayout } from "@/lib/layout/tree-layout";
 import { wouldCreateCycle } from "@/lib/validation/cycle-guard";
 import { formatLifespan, formatPartialDate, getInitials } from "@/lib/utils/date-format";
+import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
 import { personFieldsSchema } from "@/lib/validation/person.schema";
 import type { FamilyGraph, PersonRecord, UnionRecord, ParentChildRecord } from "@/types/family";
 
@@ -225,5 +226,29 @@ describe("couple-aware tree-layout (ELK.js)", () => {
     const abi = layout.persons.find((p) => p.person.id === "abi")!;
     const umi = layout.persons.find((p) => p.person.id === "umi")!;
     expect(abi.y).toBe(umi.y);
+  });
+});
+
+describe("generation cohort and deceased honorific helpers", () => {
+  it("classifies birth years into exact generational cohorts", () => {
+    expect(getGenerationCohort(null)).toBeNull();
+    expect(getGenerationCohort(undefined)).toBeNull();
+    expect(getGenerationCohort(1945)).toBe("Silent Gen");
+    expect(getGenerationCohort(1946)).toBe("Boomer");
+    expect(getGenerationCohort(1964)).toBe("Boomer");
+    expect(getGenerationCohort(1972)).toBe("Gen X");
+    expect(getGenerationCohort(1980)).toBe("Gen X");
+    expect(getGenerationCohort(1981)).toBe("Milenial");
+    expect(getGenerationCohort(1996)).toBe("Milenial");
+    expect(getGenerationCohort(1997)).toBe("Gen Z");
+    expect(getGenerationCohort(2012)).toBe("Gen Z");
+    expect(getGenerationCohort(2013)).toBe("Gen Alpha");
+    expect(getGenerationCohort(2023)).toBe("Gen Alpha");
+  });
+
+  it("returns respectful Indonesian honorifics by gender", () => {
+    expect(getDeceasedHonorific("M")).toBe("Alm.");
+    expect(getDeceasedHonorific("F")).toBe("Almh.");
+    expect(getDeceasedHonorific("OTHER")).toBe("Alm./Almh.");
   });
 });

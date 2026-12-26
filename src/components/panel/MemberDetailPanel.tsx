@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IconClose } from "@/components/icons/Icons";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
+import { useAnimatedUnmount, useRetainedValue } from "@/hooks/use-animated-unmount";
+import { findKinship } from "@/lib/kinship/relationship-engine";
 import { formatLifespan } from "@/lib/utils/date-format";
+import { getDeceasedHonorific } from "@/lib/utils/generation-cohort";
 import { MemberDetailView } from "./MemberDetailView";
 import { MemberQuickEditForm, type PersonFormValues } from "./MemberQuickEditForm";
 import { softDeletePersonAction, updatePersonAction } from "@/actions/person.actions";
@@ -16,10 +19,13 @@ interface MemberDetailPanelProps {
 
 export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   const persons = useFamilyStore((s) => s.persons);
+  const unions = useFamilyStore((s) => s.unions);
+  const parentChild = useFamilyStore((s) => s.parentChild);
   const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const panelMode = useFamilyStore((s) => s.panelMode);
   const mobileDetailOpen = useFamilyStore((s) => s.mobileDetailOpen);
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
+  const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
   const conflictState = useFamilyStore((s) => s.conflictState);
   const syncStatus = useFamilyStore((s) => s.syncStatus);
   const viewMode = useFamilyStore((s) => s.viewMode);
@@ -28,6 +34,7 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   const setPanelMode = useFamilyStore((s) => s.setPanelMode);
   const setMobileDetailOpen = useFamilyStore((s) => s.setMobileDetailOpen);
   const openQuickAdd = useFamilyStore((s) => s.openQuickAdd);
+  const openPinModal = useFamilyStore((s) => s.openPinModal);
   const applyDelta = useFamilyStore((s) => s.applyDelta);
   const pushUndo = useFamilyStore((s) => s.pushUndo);
   const showToast = useFamilyStore((s) => s.showToast);
@@ -44,9 +51,34 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   const dragStartY = useRef<number | null>(null);
   const dragMoved = useRef(false);
 
-  const person = persons.find((p) => p.id === selectedPersonId) ?? null;
+  const livePerson = persons.find((p) => p.id === selectedPersonId) ?? null;
+  const isOpen = Boolean(livePerson && viewMode === "canvas");
+  const { mounted, isExiting } = useAnimatedUnmount(isOpen, 210);
+  const person = useRetainedValue(livePerson, mounted);
+
+  const peekOpen = isOpen && !mobileDetailOpen;
+  const { mounted: peekMounted, isExiting: peekExiting } = useAnimatedUnmount(peekOpen, 190);
+
   const viewer = persons.find((p) => p.id === viewerPersonId) ?? null;
   const isOffline = syncStatus === "reconnecting";
+
+  const graph = useMemo(
+    () => ({ persons, unions, parentChild }),
+    [persons, unions, parentChild]
+  );
+
+  const peekKinshipText = useMemo(() => {
+    if (!person || !viewerPersonId || viewerPersonId === person.id) return null;
+    const res = findKinship(viewerPersonId, person.id, graph, kinshipLocale);
+    if (!res) return null;
+    if (res.pathPersonIds.length >= 3) {
+      const middleId = res.pathPersonIds[1];
+      const middle = persons.find((p) => p.id === middleId);
+      const via = middle ? middle.nickname?.trim() || middle.fullName.split(" ")[0] : null;
+      return via ? `${res.label} · lewat ${via}` : res.label;
+    }
+    return res.label;
+  }, [person, viewerPersonId, graph, kinshipLocale, persons]);
 
   useEffect(() => {
     setError(null);
@@ -56,7 +88,7 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
   }, [selectedPersonId, panelMode]);
 
   useEffect(() => {
-    if (!person || viewMode !== "canvas") return;
+    if (!livePerson || viewMode !== "canvas") return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (panelMode === "edit") setPanelMode("view");
@@ -66,9 +98,9 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [person, panelMode, mobileDetailOpen, selectPerson, setPanelMode, setMobileDetailOpen, viewMode]);
+  }, [livePerson, panelMode, mobileDetailOpen, selectPerson, setPanelMode, setMobileDetailOpen, viewMode]);
 
-  if (!person || viewMode !== "canvas") return null;
+  if (!mounted || !person) return null;
 
   const handleSave = async (values: PersonFormValues, forceOverwrite = false) => {
     setIsSubmitting(true);
@@ -83,6 +115,11 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
       });
 
       if (!res.ok) {
+        if (res.error === "PIN_REQUIRED") {
+          openPinModal();
+          setError("Masukkan kode keluarga terlebih dahulu untuk menyimpan perubahan.");
+          return;
+        }
         setError(res.error);
         return;
       }
@@ -120,6 +157,11 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
         viewer?.nickname || viewer?.fullName || null
       );
       if (!res.ok) {
+        if (res.error === "PIN_REQUIRED") {
+          openPinModal();
+          showToast({ message: "Masukkan kode keluarga untuk menghapus data." });
+          return;
+        }
         showToast({ message: res.error, tone: "error" });
         return;
       }
@@ -197,15 +239,18 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
 
   const shortCity = person.location ? person.location.split(",")[0].trim() : null;
   const peekMeta = `${formatLifespan(person)}${shortCity ? ` · ${shortCity}` : ""}`;
+  const peekSubtitle = peekKinshipText ? `${peekKinshipText} · ${peekMeta}` : peekMeta;
 
   return (
     <>
       {/* Mobile Portrait Mini Peek Bar (keeps canvas & lineage lines visible) */}
-      {!mobileDetailOpen && (
+      {peekMounted && (
         <div
           role="region"
           aria-label={`Ringkasan ${person.fullName}`}
-          className="lg:hidden max-lg:[@media(max-height:520px)]:hidden fixed bottom-4 left-3 right-3 z-40 rounded-[12px] bg-primary hud-whisper border border-font/14 px-3.5 py-2.5 flex items-center gap-3 animate-sheet-in"
+          className={`lg:hidden max-lg:[@media(max-height:520px)]:hidden fixed bottom-4 left-3 right-3 z-40 rounded-[12px] bg-primary hud-whisper border border-font/14 px-3.5 py-2.5 flex items-center gap-3 ${
+            peekExiting ? "animate-sheet-out pointer-events-none" : "animate-sheet-in"
+          }`}
         >
           <MemberAvatar
             fullName={person.fullName}
@@ -219,10 +264,15 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
             className="flex-1 min-w-0 text-left flex flex-col gap-0.5 py-0.5"
           >
             <span className="font-display-editorial text-[16px] font-semibold leading-[1.2] text-font truncate">
+              {!person.isAlive && (
+                <span className="text-on-surface-muted font-normal mr-1">
+                  {getDeceasedHonorific(person.gender)}
+                </span>
+              )}
               {person.fullName}
             </span>
             <span className="text-[13px] leading-[1.2] text-on-surface-muted tabular-nums truncate">
-              {peekMeta}
+              {peekSubtitle}
             </span>
           </button>
           <button
@@ -250,7 +300,9 @@ export function MemberDetailPanel({ onDelta }: MemberDetailPanelProps) {
           transform: dragOffsetY !== 0 ? `translate3d(0, ${dragOffsetY}px, 0)` : undefined,
           transition: isDragging ? "none" : "height 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
-        className={`animate-sheet-in fixed z-40 bg-primary hud-whisper border border-font/12 ${
+        className={`${
+          isExiting ? "animate-sheet-out pointer-events-none" : "animate-sheet-in"
+        } fixed z-40 bg-primary hud-whisper border border-font/12 ${
           mobileDetailOpen ? "flex" : "hidden lg:flex max-lg:[@media(max-height:520px)]:flex"
         } flex-col overflow-hidden
           left-0 right-0 bottom-0 rounded-t-[16px]

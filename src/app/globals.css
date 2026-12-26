@@ -264,13 +264,84 @@ html.dark {
   }
 }
 
+@keyframes sheet-slide-down {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0.4;
+  }
+}
+
+@keyframes panel-slide-out {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(24px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes modal-pop-out {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, 12px, 0) scale(0.97);
+    opacity: 0;
+  }
+}
+
+@keyframes backdrop-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes toast-pop-in {
+  from {
+    transform: translate3d(-50%, 14px, 0) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes toast-pop-out {
+  from {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(-50%, 12px, 0) scale(0.98);
+    opacity: 0;
+  }
+}
+
 .animate-sheet-in {
   animation: sheet-slide-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sheet-out {
+  animation: sheet-slide-down 210ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 @media (min-width: 1024px) {
   .animate-sheet-in {
     animation: panel-slide-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-sheet-out {
+    animation: panel-slide-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 }
 
@@ -278,14 +349,33 @@ html.dark {
   .animate-sheet-in {
     animation: panel-slide-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+  .animate-sheet-out {
+    animation: panel-slide-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
 }
 
 .animate-modal-in {
   animation: modal-pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.animate-modal-out {
+  animation: modal-pop-out 190ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 .animate-backdrop-in {
   animation: backdrop-fade-in 200ms ease-out both;
+}
+
+.animate-backdrop-out {
+  animation: backdrop-fade-out 190ms ease-in forwards;
+}
+
+.animate-toast-in {
+  animation: toast-pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-toast-out {
+  animation: toast-pop-out 190ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 /* Search Spotlight: ONE-SHOT Terracotta ripple (600ms, never loops) */

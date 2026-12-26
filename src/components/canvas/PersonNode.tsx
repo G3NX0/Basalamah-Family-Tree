@@ -6,6 +6,7 @@ import { IconPlus } from "@/components/icons/Icons";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
 import { LAYOUT_CONSTANTS } from "@/lib/constants/design-tokens";
 import { formatLifespan } from "@/lib/utils/date-format";
+import { getDeceasedHonorific } from "@/lib/utils/generation-cohort";
 import type { PersonRecord, RelativeRelationKind } from "@/types/family";
 
 export interface PersonNodeData extends Record<string, unknown> {
@@ -158,6 +159,11 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
                 : "text-[16px] leading-[1.15]"
             }`}
           >
+            {!person.isAlive && (
+              <span className="text-on-surface-muted font-normal mr-1">
+                {getDeceasedHonorific(person.gender)}
+              </span>
+            )}
             {person.fullName}
           </h2>
           {!isCompactZoom && (

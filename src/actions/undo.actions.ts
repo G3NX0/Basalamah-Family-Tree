@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import { executeUndoRepo } from "@/db/repository";
+import { assertEditAuthorized } from "@/lib/auth/edit-pin";
 import { broadcastGraphDeltaServer } from "@/lib/supabase/admin";
 import type { BroadcastPayload, FamilyGraph } from "@/types/family";
 
@@ -11,6 +12,9 @@ export async function executeUndoAction(changeLogId: string): Promise<
   | { ok: false; error: string }
 > {
   try {
+    const pinErr = await assertEditAuthorized();
+    if (pinErr) return { ok: false, error: pinErr };
+
     if (!changeLogId) {
       return { ok: false, error: "Tidak ada aksi yang bisa diurungkan." };
     }

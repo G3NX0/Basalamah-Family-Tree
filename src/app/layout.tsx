@@ -21,6 +21,15 @@ export const metadata: Metadata = {
   title: "Basalamah | Silsilah Keluarga",
   description:
     "Pohon silsilah keluarga lintas generasi berbasis kanvas bebas tanpa login.",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
 };
 
 export const viewport: Viewport = {

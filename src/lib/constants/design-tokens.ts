@@ -19,4 +19,5 @@ export const STORAGE_KEYS = {
   KINSHIP_LOCALE: "silsilah:kinshipLocale",
   SESSION_ID: "silsilah:sessionId",
   THEME: "silsilah:theme",
+  HINT_DISMISSED: "silsilah:hintDismissed",
 } as const;

@@ -17,6 +17,7 @@ import {
 } from "@/lib/kinship/generation-rank";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { formatLifespan, formatWhatsAppUrl } from "@/lib/utils/date-format";
+import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
 import { useFamilyStore } from "@/store/use-family-store";
 import type { PersonRecord, RelativeRelationKind } from "@/types/family";
 
@@ -48,8 +49,15 @@ export function MemberDetailView({
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
   const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
+  const setViewerPersonId = useFamilyStore((s) => s.setViewerPersonId);
 
   const activePovId = viewerPersonId ?? selectedPersonId;
+  const isLockedSelf = viewerPersonId === person.id;
+  const cohortLabel = getGenerationCohort(person.birthYear);
+  const personById = useMemo(
+    () => new Map(persons.map((p) => [p.id, p])),
+    [persons]
+  );
 
   const graph = useMemo(
     () => ({ persons, unions, parentChild }),
@@ -167,6 +175,11 @@ export function MemberDetailView({
           <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-font/[0.06] text-[12px] font-medium text-on-surface-muted">
             {generationLabel}
           </span>
+          {cohortLabel && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-font/[0.06] text-[12px] font-medium text-on-surface-muted">
+              {cohortLabel}
+            </span>
+          )}
           {kinship && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-secondary text-on-secondary text-[12px] font-medium">
               {kinship.label}
@@ -174,7 +187,7 @@ export function MemberDetailView({
           )}
           {!person.isAlive && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] border border-dashed border-font/28 text-[12px] font-medium text-on-surface-muted">
-              Telah Berpulang
+              {getDeceasedHonorific(person.gender)} · Telah Berpulang
             </span>
           )}
         </div>
@@ -183,6 +196,11 @@ export function MemberDetailView({
           <MemberAvatar fullName={person.fullName} photoUrl={person.photoUrl} size="lg" />
           <div className="min-w-0">
             <h2 className="font-display-editorial text-[26px] font-medium leading-[1.18] tracking-[-0.015em] text-font">
+              {!person.isAlive && (
+                <span className="text-on-surface-muted font-normal mr-1.5 text-[21px]">
+                  {getDeceasedHonorific(person.gender)}
+                </span>
+              )}
               {person.fullName}
             </h2>
             {person.nickname && (
@@ -191,6 +209,61 @@ export function MemberDetailView({
               </p>
             )}
           </div>
+        </div>
+
+        {/* Anti-overflow horizontal kinship breadcrumb rail */}
+        {kinship && kinship.pathPersonIds.length > 1 && (
+          <nav
+            aria-label="Jalur kekerabatan"
+            className="overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5"
+          >
+            <ol className="inline-flex items-center gap-1 whitespace-nowrap text-[12.5px]">
+              {kinship.pathPersonIds.map((pid, idx) => {
+                const node = personById.get(pid);
+                if (!node) return null;
+                const shortName =
+                  idx === 0 && pid === activePovId
+                    ? "Anda"
+                    : node.nickname?.trim() || node.fullName.split(" ")[0];
+                const isLast = idx === kinship.pathPersonIds.length - 1;
+                return (
+                  <li key={`${pid}-${idx}`} className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onSelectPerson(pid)}
+                      className={`px-2 py-0.5 rounded-[4px] border transition-colors ${
+                        isLast
+                          ? "bg-secondary text-on-secondary border-secondary font-medium"
+                          : "bg-btn-surface text-font border-font/12 hover:bg-btn-hover"
+                      }`}
+                    >
+                      {shortName}
+                    </button>
+                    {!isLast && (
+                      <span aria-hidden="true" className="text-on-surface-subtle">
+                        →
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
+
+        {/* 1-tap POV Lock */}
+        <div>
+          <button
+            type="button"
+            onClick={() => setViewerPersonId(isLockedSelf ? null : person.id)}
+            className={`min-h-[38px] px-3 rounded-[8px] border text-[13px] font-medium transition-colors ${
+              isLockedSelf
+                ? "bg-secondary/12 border-secondary text-secondary hover:bg-secondary/20"
+                : "bg-btn-surface border-font/14 text-font hover:bg-btn-hover"
+            }`}
+          >
+            {isLockedSelf ? "POV Anda (Lepas)" : "Ini Saya (Set POV)"}
+          </button>
         </div>
       </div>
 

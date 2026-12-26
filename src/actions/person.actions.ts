@@ -9,6 +9,7 @@ import {
   softDeletePersonRepo,
   updatePersonRepo,
 } from "@/db/repository";
+import { assertEditAuthorized } from "@/lib/auth/edit-pin";
 import { broadcastGraphDeltaServer } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import {
@@ -18,6 +19,9 @@ import {
 import type { BroadcastPayload, PersonRecord } from "@/types/family";
 
 async function enforceMutationRateLimit(): Promise<string | null> {
+  const pinErr = await assertEditAuthorized();
+  if (pinErr) return pinErr;
+
   const h = await headers();
   const ip =
     h.get("x-forwarded-for")?.split(",")[0]?.trim() ||

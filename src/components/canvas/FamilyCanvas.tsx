@@ -15,7 +15,7 @@ import { PersonNode, type PersonFlowNode } from "./PersonNode";
 import { UnionNode, type UnionFlowNode } from "./UnionNode";
 import { LineageEdge, type LineageFlowEdge } from "./LineageEdge";
 import { IconPlus } from "@/components/icons/Icons";
-import { LAYOUT_CONSTANTS } from "@/lib/constants/design-tokens";
+import { LAYOUT_CONSTANTS, STORAGE_KEYS } from "@/lib/constants/design-tokens";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { computeTreeLayout, type ComputedTreeLayout } from "@/lib/layout/tree-layout";
 import { useFamilyStore } from "@/store/use-family-store";
@@ -158,11 +158,35 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   useEffect(() => {
     if (layout && layout.persons.length > 0 && !hasInitialFit.current) {
       hasInitialFit.current = true;
-      const computeAndSet = (duration: number) => {
+      const computeAndSet = (duration: number, preferSavedPov = false) => {
         const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
         const vh = typeof window !== "undefined" ? window.innerHeight : 900;
         const isShortLandscape = vh < 520;
         const isMobilePortrait = vw < 768 && !isShortLandscape;
+
+        if (preferSavedPov) {
+          let savedPovId = viewerPersonId;
+          if (!savedPovId && typeof window !== "undefined") {
+            try {
+              savedPovId = window.localStorage.getItem(STORAGE_KEYS.VIEWER_ID);
+            } catch {
+              savedPovId = null;
+            }
+          }
+          const povNode = savedPovId
+            ? layout.persons.find((item) => item.person.id === savedPovId)
+            : undefined;
+          if (povNode) {
+            const povZoom = isMobilePortrait ? 0.82 : 0.95;
+            void setCenter(
+              povNode.x + LAYOUT_CONSTANTS.NODE_WIDTH / 2,
+              povNode.y + LAYOUT_CONSTANTS.NODE_HEIGHT / 2,
+              { zoom: povZoom, duration }
+            );
+            return;
+          }
+        }
+
         const topPad = isShortLandscape ? 68 : vw < 1024 ? 76 : 96;
         const bottomPad = isShortLandscape ? 72 : vw < 768 ? 84 : 96;
         const sidePad = vw < 768 ? 16 : 48;
@@ -183,15 +207,15 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           : topPad + (availH - treeH * targetZoom) / 2 - minY * targetZoom;
         void setViewport({ x, y, zoom: targetZoom }, { duration });
       };
-      const timer = window.setTimeout(() => computeAndSet(0), 40);
-      const onOrientation = () => computeAndSet(240);
+      const timer = window.setTimeout(() => computeAndSet(0, true), 40);
+      const onOrientation = () => computeAndSet(240, false);
       window.addEventListener("orientationchange", onOrientation);
       return () => {
         window.clearTimeout(timer);
         window.removeEventListener("orientationchange", onOrientation);
       };
     }
-  }, [layout, setViewport]);
+  }, [layout, setCenter, setViewport, viewerPersonId]);
 
   // Search Spotlight auto-pan with 220ms debounce
   const activeMatchId = searchMatchIds[activeMatchIndex] ?? null;

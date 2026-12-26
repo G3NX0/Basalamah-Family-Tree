@@ -66,6 +66,12 @@ interface FamilyStoreState {
   conflictState: ConflictState | null;
   seenMutationIds: string[];
 
+  // Optional family edit PIN & onboarding picker
+  editPinRequired: boolean;
+  editPinUnlocked: boolean;
+  pinModalOpen: boolean;
+  viewerPickerNonce: number;
+
   // Actions
   hydrate: (graph: FamilyGraph, mode: StorageMode) => void;
   initClientPreferences: () => void;
@@ -102,6 +108,10 @@ interface FamilyStoreState {
   setOnlineCount: (count: number) => void;
   setSyncStatus: (status: SyncStatus) => void;
   setLoadError: (err: string | null) => void;
+  setEditPinState: (required: boolean, unlocked: boolean) => void;
+  openPinModal: () => void;
+  closePinModal: () => void;
+  triggerViewerPicker: () => void;
 }
 
 function computeMatches(persons: PersonRecord[], query: string): string[] {
@@ -149,6 +159,11 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
   activeToast: null,
   conflictState: null,
   seenMutationIds: [],
+
+  editPinRequired: false,
+  editPinUnlocked: true,
+  pinModalOpen: false,
+  viewerPickerNonce: 0,
 
   hydrate: (graph, mode) =>
     set({
@@ -413,4 +428,10 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
   setOnlineCount: (onlineCount) => set({ onlineCount }),
   setSyncStatus: (syncStatus) => set({ syncStatus }),
   setLoadError: (loadError) => set({ loadError }),
+  setEditPinState: (editPinRequired, editPinUnlocked) =>
+    set({ editPinRequired, editPinUnlocked }),
+  openPinModal: () => set({ pinModalOpen: true }),
+  closePinModal: () => set({ pinModalOpen: false }),
+  triggerViewerPicker: () =>
+    set((s) => ({ viewerPickerNonce: s.viewerPickerNonce + 1 })),
 }));

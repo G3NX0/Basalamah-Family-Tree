@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { IconChevronDown, IconUsers } from "@/components/icons/Icons";
+import { useAnimatedUnmount } from "@/hooks/use-animated-unmount";
 import { useFamilyStore } from "@/store/use-family-store";
 import type { KinshipLocale } from "@/types/family";
 
@@ -18,8 +19,15 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
   const selectedPersonId = useFamilyStore((s) => s.selectedPersonId);
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
+  const viewerPickerNonce = useFamilyStore((s) => s.viewerPickerNonce);
   const setViewerPersonId = useFamilyStore((s) => s.setViewerPersonId);
   const setKinshipLocale = useFamilyStore((s) => s.setKinshipLocale);
+
+  const { mounted, isExiting } = useAnimatedUnmount(open, 200);
+
+  useEffect(() => {
+    if (viewerPickerNonce > 0) setOpen(true);
+  }, [viewerPickerNonce]);
 
   const activePovId = viewerPersonId ?? selectedPersonId;
   const activePovPerson = persons.find((p) => p.id === activePovId) ?? null;
@@ -84,11 +92,13 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
         <IconChevronDown size={13} className="text-on-surface-muted shrink-0 hidden sm:block" />
       </button>
 
-      {open && (
+      {mounted && (
         <div
           role="dialog"
           aria-label="Pengaturan sudut pandang dan istilah kekerabatan"
-          className="animate-modal-in absolute right-0 mt-2 w-[292px] rounded-[12px] bg-primary hud-whisper border border-font/14 p-4 z-50 flex flex-col gap-4"
+          className={`${
+            isExiting ? "animate-modal-out pointer-events-none" : "animate-modal-in"
+          } absolute right-0 mt-2 w-[292px] rounded-[12px] bg-primary hud-whisper border border-font/14 p-4 z-50 flex flex-col gap-4`}
         >
           <div className="flex flex-col gap-1.5">
             <label

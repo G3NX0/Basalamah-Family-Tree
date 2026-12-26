@@ -5,8 +5,10 @@ import { FamilyCanvas } from "@/components/canvas/FamilyCanvas";
 import { DirectoryView } from "@/components/directory/DirectoryView";
 import { MemberDetailPanel } from "@/components/panel/MemberDetailPanel";
 import { QuickAddModal } from "@/components/panel/QuickAddModal";
+import { PinUnlockModal } from "@/components/modals/PinUnlockModal";
 import { FloatingBottomDock } from "./FloatingBottomDock";
 import { FloatingTopBar } from "./FloatingTopBar";
+import { OnboardingHint } from "./OnboardingHint";
 import { UndoToast } from "./UndoToast";
 import { executeUndoAction } from "@/actions/undo.actions";
 import { useRealtimeSync } from "@/hooks/use-realtime-sync";
@@ -29,6 +31,8 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
   const replaceGraph = useFamilyStore((s) => s.replaceGraph);
   const popUndo = useFamilyStore((s) => s.popUndo);
   const showToast = useFamilyStore((s) => s.showToast);
+  const setEditPinState = useFamilyStore((s) => s.setEditPinState);
+  const openPinModal = useFamilyStore((s) => s.openPinModal);
 
   const [isHydrated, setIsHydrated] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -44,7 +48,15 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
     hydrate(initialGraph, storageMode);
     initClientPreferences();
     setIsHydrated(true);
-  }, [hydrate, initClientPreferences, initialGraph, storageMode]);
+    fetch("/api/verify-pin")
+      .then((r) => r.json())
+      .then((data: { required?: boolean; unlocked?: boolean }) => {
+        setEditPinState(Boolean(data.required), Boolean(data.unlocked));
+      })
+      .catch(() => {
+        // Keep default unlocked state if check fails
+      });
+  }, [hydrate, initClientPreferences, initialGraph, storageMode, setEditPinState]);
 
   const { emitLocalDelta } = useRealtimeSync();
 
@@ -76,6 +88,11 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
       }
       const res = await executeUndoAction(targetId);
       if (!res.ok) {
+        if (res.error === "PIN_REQUIRED") {
+          openPinModal();
+          showToast({ message: "Masukkan kode keluarga untuk mengurungkan perubahan." });
+          return;
+        }
         showToast({ message: res.error, tone: "error" });
         return;
       }
@@ -99,6 +116,7 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
   return (
     <div className="relative w-full h-[100dvh] bg-primary overflow-hidden">
       <FloatingTopBar />
+      <OnboardingHint />
 
       {viewMode === "canvas" ? (
         <main className="w-full h-full">
@@ -140,6 +158,7 @@ export function FamilyWorkspace({ initialGraph, storageMode }: FamilyWorkspacePr
 
       <MemberDetailPanel onDelta={handleDelta} />
       <QuickAddModal onDelta={handleDelta} />
+      <PinUnlockModal />
       <UndoToast onUndo={(id) => void handleUndo(id)} />
     </div>
   );

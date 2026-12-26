@@ -10,6 +10,7 @@ import {
   getFullActiveGraph,
   softDeleteParentChildRepo,
 } from "@/db/repository";
+import { assertEditAuthorized } from "@/lib/auth/edit-pin";
 import { broadcastGraphDeltaServer } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import { wouldCreateCycle } from "@/lib/validation/cycle-guard";
@@ -22,6 +23,9 @@ import type {
 } from "@/types/family";
 
 async function enforceRateLimit(): Promise<string | null> {
+  const pinErr = await assertEditAuthorized();
+  if (pinErr) return pinErr;
+
   const h = await headers();
   const ip =
     h.get("x-forwarded-for")?.split(",")[0]?.trim() ||

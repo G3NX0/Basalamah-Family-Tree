@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IconClose } from "@/components/icons/Icons";
+import { useAnimatedUnmount, useRetainedValue } from "@/hooks/use-animated-unmount";
 import { MemberQuickEditForm, type PersonFormValues } from "./MemberQuickEditForm";
 import { createPersonAction } from "@/actions/person.actions";
 import { addRelativeAction } from "@/actions/relation.actions";
@@ -24,10 +25,14 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
 
   const closeQuickAdd = useFamilyStore((s) => s.closeQuickAdd);
+  const openPinModal = useFamilyStore((s) => s.openPinModal);
   const applyDelta = useFamilyStore((s) => s.applyDelta);
   const pushUndo = useFamilyStore((s) => s.pushUndo);
   const showToast = useFamilyStore((s) => s.showToast);
   const requestFocusPerson = useFamilyStore((s) => s.requestFocusPerson);
+
+  const { mounted, isExiting } = useAnimatedUnmount(Boolean(quickAddContext), 210);
+  const activeContext = useRetainedValue(quickAddContext, mounted);
 
   const [tab, setTab] = useState<"new" | "existing">("new");
   const [relation, setRelation] = useState<RelativeRelationKind>("child");
@@ -56,10 +61,10 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [quickAddContext, closeQuickAdd]);
 
-  if (!quickAddContext) return null;
+  if (!mounted || !activeContext) return null;
 
-  const anchor = quickAddContext.anchorPersonId
-    ? persons.find((p) => p.id === quickAddContext.anchorPersonId) ?? null
+  const anchor = activeContext.anchorPersonId
+    ? persons.find((p) => p.id === activeContext.anchorPersonId) ?? null
     : null;
   const viewer = persons.find((p) => p.id === viewerPersonId) ?? null;
   const actorLabel = viewer?.nickname || viewer?.fullName || null;
@@ -75,6 +80,11 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
       if (!anchor) {
         const res = await createPersonAction(values, actorLabel);
         if (!res.ok) {
+          if (res.error === "PIN_REQUIRED") {
+            openPinModal();
+            setError("Masukkan kode keluarga terlebih dahulu untuk menambahkan anggota.");
+            return;
+          }
           setError(res.error);
           return;
         }
@@ -106,6 +116,11 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
       });
 
       if (!res.ok) {
+        if (res.error === "PIN_REQUIRED") {
+          openPinModal();
+          setError("Masukkan kode keluarga terlebih dahulu untuk menambahkan relasi.");
+          return;
+        }
         setError(res.error);
         return;
       }
@@ -147,6 +162,11 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
         actorLabel,
       });
       if (!res.ok) {
+        if (res.error === "PIN_REQUIRED") {
+          openPinModal();
+          setError("Masukkan kode keluarga terlebih dahulu untuk menambahkan relasi.");
+          return;
+        }
         setError(res.error);
         return;
       }
@@ -171,7 +191,9 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
 
   return (
     <div
-      className="animate-backdrop-in fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-5 bg-font/35"
+      className={`${
+        isExiting ? "animate-backdrop-out pointer-events-none" : "animate-backdrop-in"
+      } fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-5 bg-font/35`}
       onClick={(e) => {
         if (e.target === e.currentTarget) closeQuickAdd();
       }}
@@ -180,7 +202,9 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-add-title"
-        className="animate-modal-in w-full sm:max-w-[460px] max-h-[90dvh] rounded-t-[16px] sm:rounded-[12px] bg-primary hud-whisper border border-font/14 flex flex-col overflow-hidden"
+        className={`${
+          isExiting ? "animate-modal-out" : "animate-modal-in"
+        } w-full sm:max-w-[460px] max-h-[90dvh] rounded-t-[16px] sm:rounded-[12px] bg-primary hud-whisper border border-font/14 flex flex-col overflow-hidden`}
       >
         {/* Header */}
         <div className="px-5 py-4 border-b border-font/16 flex items-start justify-between gap-3 shrink-0">

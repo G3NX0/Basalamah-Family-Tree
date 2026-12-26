@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { STORAGE_BUCKET } from "@/lib/constants/design-tokens";
+import { assertEditAuthorized } from "@/lib/auth/edit-pin";
 import { getSupabaseAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 
@@ -8,6 +9,11 @@ const ALLOWED_MIME = new Set(["image/webp", "image/jpeg", "image/png"]);
 const MAX_BYTES = 512 * 1024; // 512 KB
 
 export async function POST(request: Request) {
+  const pinErr = await assertEditAuthorized();
+  if (pinErr) {
+    return NextResponse.json({ error: pinErr }, { status: 401 });
+  }
+
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||

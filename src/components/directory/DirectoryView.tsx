@@ -10,6 +10,7 @@ import {
 } from "@/lib/kinship/generation-rank";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { compareByBirthDate, formatLifespan } from "@/lib/utils/date-format";
+import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
 import { useFamilyStore } from "@/store/use-family-store";
 import type { PersonRecord } from "@/types/family";
 
@@ -219,6 +220,7 @@ export function DirectoryView() {
                   person.nickname &&
                   person.nickname.trim().toLowerCase() !==
                     person.fullName.trim().toLowerCase();
+                const cohortLabel = getGenerationCohort(person.birthYear);
 
                 return (
                   <div className="w-full flex items-center justify-between gap-3">
@@ -232,6 +234,11 @@ export function DirectoryView() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="font-display-editorial text-[16px] font-medium text-font leading-[1.2] truncate">
+                            {!person.isAlive && (
+                              <span className="text-on-surface-muted font-normal mr-1">
+                                {getDeceasedHonorific(person.gender)}
+                              </span>
+                            )}
                             {person.fullName}
                           </span>
                           {showNickname && (
@@ -244,6 +251,11 @@ export function DirectoryView() {
                           <span className="inline-flex px-1.5 py-[2px] rounded-[4px] bg-font/[0.06] text-[11px] font-medium text-on-surface-muted leading-none">
                             {genLabel}
                           </span>
+                          {cohortLabel && (
+                            <span className="inline-flex px-1.5 py-[2px] rounded-[4px] bg-font/[0.06] text-[11px] font-medium text-on-surface-muted leading-none">
+                              {cohortLabel}
+                            </span>
+                          )}
                           {kinshipLabel && (
                             <span className="inline-flex px-1.5 py-[2px] rounded-[4px] bg-secondary text-on-secondary text-[11px] font-medium leading-none">
                               {kinshipLabel}
