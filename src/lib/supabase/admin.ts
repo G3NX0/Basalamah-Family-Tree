@@ -4,19 +4,20 @@ import type { BroadcastPayload } from "@/types/family";
 
 let adminClient: SupabaseClient | null = null;
 
+const getAdminKey = (): string | undefined =>
+  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+
 export function isSupabaseAdminConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-  );
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && getAdminKey());
 }
 
 export function getSupabaseAdminClient(): SupabaseClient | null {
-  if (!isSupabaseAdminConfigured()) return null;
+  const adminKey = getAdminKey();
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !adminKey) return null;
   if (!adminClient) {
     adminClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      adminKey,
       {
         auth: {
           persistSession: false,
@@ -36,7 +37,7 @@ export async function broadcastGraphDeltaServer(
   payload: BroadcastPayload
 ): Promise<void> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = getAdminKey();
   if (!url || !serviceKey) return;
 
   try {
