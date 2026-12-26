@@ -485,8 +485,8 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         <Background
           variant={BackgroundVariant.Dots}
           gap={24}
-          size={1.15}
-          color={theme === "dark" ? "rgba(255, 255, 255, 0.16)" : "rgba(17, 19, 21, 0.16)"}
+          size={theme === "dark" ? 1.15 : 1.3}
+          color={theme === "dark" ? "rgba(255, 255, 255, 0.16)" : "rgba(17, 19, 21, 0.28)"}
         />
       </ReactFlow>
     </div>

@@ -4,8 +4,8 @@
 :root {
   color-scheme: light;
 
-  /* Light Mode (Strict 3-Color Rule: Alabaster, Deep Obsidian, Heritage Terracotta) */
-  --c-canvas: #F5F3EF;
+  /* Light Mode (Strict 3-Color Rule: Architectural Stone, Deep Obsidian, Heritage Terracotta) */
+  --c-canvas: #EAE7E0;
   --c-surface: #FFFFFF;
   --c-surface-subtle: #F2F2F3;
   --c-ink: #111315;
@@ -13,10 +13,10 @@
   --c-ink-subtle: #6B6D70;
   --c-accent: #A8461E;
   --c-on-accent: #FFFFFF;
-  --c-outline: #DEDFE0;
-  --c-dot: rgba(17, 19, 21, 0.16);
-  --c-edge: rgba(17, 19, 21, 0.24);
-  --c-union-ring: rgba(17, 19, 21, 0.34);
+  --c-outline: #D2D0CB;
+  --c-dot: rgba(17, 19, 21, 0.28);
+  --c-edge: rgba(17, 19, 21, 0.30);
+  --c-union-ring: rgba(17, 19, 21, 0.42);
   --c-ring: rgba(168, 70, 30, 0.18);
   --c-ripple: rgba(168, 70, 30, 0.34);
   --c-toast-bg: #111315;
@@ -28,8 +28,8 @@
   --color-font: var(--c-ink);
   --canvas-bg: var(--c-canvas);
 
-  --tile-elevation: 0 1px 2px rgba(17, 19, 21, 0.05);
-  --hud-elevation: 0 2px 12px rgba(17, 19, 21, 0.06);
+  --tile-elevation: 0 1px 3px rgba(17, 19, 21, 0.08);
+  --hud-elevation: 0 2px 12px rgba(17, 19, 21, 0.08);
   --ink-hairline: rgba(17, 19, 21, 0.09);
 
   /* React Flow variables synced to active theme */
