@@ -15,7 +15,7 @@ export type UnionFlowNode = Node<UnionNodeData, "union">;
 
 function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
   const { status, isPair, isActive, isDimmed } = data;
-  const stroke = isActive ? "#A8461E" : "rgba(17, 19, 21, 0.34)";
+  const stroke = isActive ? "var(--c-accent)" : "var(--c-union-ring)";
   const dash = status === "DIVORCED" ? "2 2" : undefined;
 
   return (
@@ -39,7 +39,7 @@ function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
             cx="6"
             cy="8"
             r="3.5"
-            fill="#FFFFFF"
+            fill="var(--c-surface)"
             stroke={stroke}
             strokeWidth="1.4"
             strokeDasharray={dash}
@@ -48,7 +48,7 @@ function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
             cx="10"
             cy="8"
             r="3.5"
-            fill={isActive ? "rgba(168, 70, 30, 0.14)" : "#FFFFFF"}
+            fill={isActive ? "var(--c-ring)" : "var(--c-surface)"}
             stroke={stroke}
             strokeWidth="1.4"
             strokeDasharray={dash}
@@ -58,7 +58,7 @@ function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path
             d="M8 4.5 11.5 8 8 11.5 4.5 8 8 4.5Z"
-            fill={isActive ? "#A8461E" : "#FFFFFF"}
+            fill={isActive ? "var(--c-accent)" : "var(--c-surface)"}
             stroke={stroke}
             strokeWidth="1.4"
           />

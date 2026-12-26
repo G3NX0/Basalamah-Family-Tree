@@ -129,7 +129,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
                 onClick={() => handleLocale("ar-id")}
                 className={`min-h-[44px] px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   kinshipLocale === "ar-id"
-                    ? "bg-secondary text-primary border-secondary"
+                    ? "bg-secondary text-on-secondary border-secondary"
                     : "bg-primary text-font border-font/16 hover:bg-surface-subtle"
                 }`}
               >
@@ -142,7 +142,7 @@ export function ViewerSelector({ onlineCount, isOffline }: ViewerSelectorProps) 
                 onClick={() => handleLocale("id")}
                 className={`min-h-[44px] px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   kinshipLocale === "id"
-                    ? "bg-secondary text-primary border-secondary"
+                    ? "bg-secondary text-on-secondary border-secondary"
                     : "bg-primary text-font border-font/16 hover:bg-surface-subtle"
                 }`}
               >

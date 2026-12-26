@@ -138,7 +138,7 @@ export function MemberQuickEditForm({
               <button
                 type="button"
                 onClick={() => onForceOverwrite(buildValues())}
-                className="min-h-[44px] px-3 rounded-[8px] bg-secondary text-primary text-[13px] font-medium"
+                className="min-h-[44px] px-3 rounded-[8px] bg-secondary text-on-secondary text-[13px] font-medium"
               >
                 Timpa dengan Perubahan Saya
               </button>
@@ -410,7 +410,7 @@ export function MemberQuickEditForm({
         <button
           type="submit"
           disabled={isSubmitting || uploading}
-          className="min-h-[44px] px-5 rounded-[8px] bg-secondary text-primary text-[14px] font-medium hover:opacity-92 disabled:opacity-50"
+          className="min-h-[44px] px-5 rounded-[8px] bg-secondary text-on-secondary text-[14px] font-medium hover:opacity-92 disabled:opacity-50"
         >
           {isSubmitting ? "Menyimpan..." : submitLabel}
         </button>

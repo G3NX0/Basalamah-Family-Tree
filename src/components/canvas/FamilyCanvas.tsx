@@ -55,6 +55,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   const focusRequest = useFamilyStore((s) => s.focusRequest);
   const viewerPersonId = useFamilyStore((s) => s.viewerPersonId);
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
+  const theme = useFamilyStore((s) => s.theme);
   const selectPerson = useFamilyStore((s) => s.selectPerson);
   const openQuickAdd = useFamilyStore((s) => s.openQuickAdd);
 
@@ -415,7 +416,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           <button
             type="button"
             onClick={() => openQuickAdd({ anchorPersonId: null, relation: null })}
-            className="min-h-[48px] px-4 py-2.5 rounded-[8px] bg-secondary text-primary font-medium text-[15px] inline-flex items-center justify-center gap-2 hover:opacity-92 transition-opacity"
+            className="min-h-[48px] px-4 py-2.5 rounded-[8px] bg-secondary text-on-secondary font-medium text-[15px] inline-flex items-center justify-center gap-2 hover:opacity-92 transition-opacity"
           >
             <IconPlus size={18} />
             <span>Tambah Anggota Pertama</span>
@@ -436,7 +437,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="min-h-[44px] px-4 py-2 rounded-[8px] bg-secondary text-primary text-[14px] font-medium"
+            className="min-h-[44px] px-4 py-2 rounded-[8px] bg-secondary text-on-secondary text-[14px] font-medium"
           >
             Muat Ulang Halaman
           </button>
@@ -464,7 +465,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   return (
     <div className="w-full h-full infinity-canvas-bg">
       <ReactFlow
-        className="light"
+        className={theme}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -483,9 +484,9 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={28}
-          size={1.25}
-          color="rgba(17, 19, 21, 0.09)"
+          gap={24}
+          size={1.15}
+          color={theme === "dark" ? "rgba(255, 255, 255, 0.16)" : "rgba(17, 19, 21, 0.16)"}
         />
       </ReactFlow>
     </div>

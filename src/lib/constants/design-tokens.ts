@@ -18,4 +18,5 @@ export const STORAGE_KEYS = {
   VIEWER_ID: "silsilah:viewerPersonId",
   KINSHIP_LOCALE: "silsilah:kinshipLocale",
   SESSION_ID: "silsilah:sessionId",
+  THEME: "silsilah:theme",
 } as const;

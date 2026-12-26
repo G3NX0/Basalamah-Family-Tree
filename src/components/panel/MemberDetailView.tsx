@@ -164,7 +164,7 @@ export function MemberDetailView({
             {generationLabel}
           </span>
           {kinship && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-secondary text-primary text-[12px] font-medium">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-secondary text-on-secondary text-[12px] font-medium">
               {kinship.label}
             </span>
           )}
@@ -311,7 +311,7 @@ export function MemberDetailView({
           type="button"
           disabled={isOffline}
           onClick={onEdit}
-          className="flex-1 min-h-[44px] px-4 rounded-[8px] bg-secondary text-primary text-[14px] font-medium inline-flex items-center justify-center gap-2 hover:opacity-92 disabled:opacity-50"
+          className="flex-1 min-h-[44px] px-4 rounded-[8px] bg-secondary text-on-secondary text-[14px] font-medium inline-flex items-center justify-center gap-2 hover:opacity-92 disabled:opacity-50"
         >
           <IconEdit size={15} />
           <span>Edit Langsung</span>

@@ -26,7 +26,7 @@ export function UndoToast({ onUndo }: UndoToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-24px)] max-w-[420px] rounded-[12px] bg-font text-primary px-4 py-3 flex items-center justify-between gap-3 border border-font/20"
+      className="fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-24px)] max-w-[420px] rounded-[12px] toast-surface px-4 py-3 flex items-center justify-between gap-3 border border-font/20"
     >
       <span className="text-[14px] leading-[1.35] min-w-0 truncate">
         {activeToast.message}

@@ -53,7 +53,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     : "border border-font/10";
 
   const matchRing = isSearchMatch
-    ? { boxShadow: "0 0 0 4px rgba(168, 70, 30, 0.18)" }
+    ? { boxShadow: "0 0 0 4px var(--c-ring)" }
     : undefined;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -85,7 +85,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
       <span
         className={`w-6 h-6 rounded-full bg-primary border flex items-center justify-center transition-colors duration-150 ${
           isSelected
-            ? "border-secondary text-secondary hover:bg-secondary hover:text-primary"
+            ? "border-secondary text-secondary hover:bg-secondary hover:text-on-secondary"
             : "border-font/22 text-on-surface-muted hover:border-secondary hover:text-secondary"
         }`}
       >
@@ -119,7 +119,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         <span
           className={`pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 px-2 py-[2px] rounded-[4px] text-[11px] font-medium leading-none whitespace-nowrap border ${
             isViewer || isSelected
-              ? "bg-secondary text-primary border-secondary"
+              ? "bg-secondary text-on-secondary border-secondary"
               : "bg-primary text-secondary border-font/12"
           }`}
         >

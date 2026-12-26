@@ -219,7 +219,7 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
                     onClick={() => setRelation(kind)}
                     className={`min-h-[44px] rounded-[8px] border text-[13px] font-medium transition-colors ${
                       relation === kind
-                        ? "bg-secondary text-primary border-secondary"
+                        ? "bg-secondary text-on-secondary border-secondary"
                         : "bg-primary text-font border-font/16 hover:bg-surface-subtle"
                     }`}
                   >
@@ -322,7 +322,7 @@ export function QuickAddModal({ onDelta }: QuickAddModalProps) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="min-h-[44px] px-5 rounded-[8px] bg-secondary text-primary text-[14px] font-medium disabled:opacity-50"
+                  className="min-h-[44px] px-5 rounded-[8px] bg-secondary text-on-secondary text-[14px] font-medium disabled:opacity-50"
                 >
                   {isSubmitting ? "Menghubungkan..." : "Hubungkan"}
                 </button>

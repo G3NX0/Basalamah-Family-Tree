@@ -26,8 +26,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F5F3EF",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F5F3EF" },
+    { media: "(prefers-color-scheme: dark)", color: "#16171A" },
+  ],
 };
+
+const themeInitScript = `try{var t=localStorage.getItem('silsilah:theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -35,7 +40,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${fraunces.variable} ${plusJakartaSans.variable}`}>
+    <html
+      lang="id"
+      suppressHydrationWarning
+      className={`${fraunces.variable} ${plusJakartaSans.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="bg-primary text-font antialiased">{children}</body>
     </html>
   );

@@ -19,7 +19,7 @@ export default function GlobalError({
         <button
           type="button"
           onClick={reset}
-          className="min-h-[44px] px-4 py-2 rounded-[8px] bg-secondary text-primary text-[14px] font-medium"
+          className="min-h-[44px] px-4 py-2 rounded-[8px] bg-secondary text-on-secondary text-[14px] font-medium"
         >
           Coba Lagi
         </button>

@@ -40,7 +40,7 @@ export function FloatingBottomDock({
           type="button"
           disabled={isOffline}
           onClick={() => openQuickAdd({ anchorPersonId: null, relation: null })}
-          className="min-h-[44px] px-3.5 sm:px-4 rounded-[8px] bg-secondary text-primary text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-92 disabled:opacity-50 whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-3.5 sm:px-4 rounded-[8px] bg-secondary text-on-secondary text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-92 disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           <IconPlus size={16} />
           <span>Tambah</span>

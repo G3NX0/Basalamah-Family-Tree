@@ -14,6 +14,7 @@ import type {
 
 export type ViewMode = "canvas" | "directory";
 export type SyncStatus = "connected" | "reconnecting" | "local";
+export type ThemeMode = "light" | "dark";
 
 export interface ToastState {
   id: string;
@@ -51,9 +52,10 @@ interface FamilyStoreState {
   rippleNonce: number;
   focusRequest: { personId: string; nonce: number } | null;
 
-  // Viewer & Dual-Locale Kinship
+  // Viewer, Dual-Locale Kinship & Theme
   viewerPersonId: string | null;
   kinshipLocale: KinshipLocale;
+  theme: ThemeMode;
 
   // Collaboration & Undo
   onlineCount: number;
@@ -84,6 +86,8 @@ interface FamilyStoreState {
   // Preferences
   setViewerPersonId: (personId: string | null) => void;
   setKinshipLocale: (locale: KinshipLocale) => void;
+  setTheme: (theme: ThemeMode) => void;
+  toggleTheme: () => void;
 
   // Data mutations & sync
   applyDelta: (delta: BroadcastPayload, isSelf?: boolean) => void;
@@ -134,6 +138,7 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
 
   viewerPersonId: null,
   kinshipLocale: "ar-id",
+  theme: "dark",
 
   onlineCount: 1,
   syncStatus: "local",
@@ -158,6 +163,7 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
     try {
       const savedViewer = window.localStorage.getItem(STORAGE_KEYS.VIEWER_ID);
       const savedLocale = window.localStorage.getItem(STORAGE_KEYS.KINSHIP_LOCALE);
+      const savedTheme = window.localStorage.getItem(STORAGE_KEYS.THEME);
       const { persons } = get();
       const validViewer =
         savedViewer && persons.some((p) => p.id === savedViewer)
@@ -166,9 +172,20 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
       const validLocale: KinshipLocale =
         savedLocale === "id" || savedLocale === "ar-id" ? savedLocale : "ar-id";
 
+      const resolvedTheme: ThemeMode =
+        savedTheme === "light" || savedTheme === "dark"
+          ? savedTheme
+          : window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+
+      document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
+
       set({
         viewerPersonId: validViewer,
         kinshipLocale: validLocale,
+        theme: resolvedTheme,
       });
     } catch {
       // Ignore storage access errors in private browsing
@@ -258,6 +275,23 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
       }
     }
     set({ kinshipLocale });
+  },
+
+  setTheme: (theme) => {
+    if (typeof window !== "undefined") {
+      document.documentElement.classList.toggle("dark", theme === "dark");
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.THEME, theme);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    set({ theme });
+  },
+
+  toggleTheme: () => {
+    const next: ThemeMode = get().theme === "dark" ? "light" : "dark";
+    get().setTheme(next);
   },
 
   applyDelta: (delta, isSelf = false) =>

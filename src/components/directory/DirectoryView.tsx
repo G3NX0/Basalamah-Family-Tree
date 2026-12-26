@@ -99,7 +99,7 @@ export function DirectoryView() {
               onClick={() => setDirectoryGenFilter("all")}
               className={`min-h-[44px] px-3.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                 directoryGenFilter === "all"
-                  ? "bg-secondary text-primary border-secondary"
+                  ? "bg-secondary text-on-secondary border-secondary"
                   : "bg-primary text-font border-font/14 hover:bg-surface-subtle"
               }`}
             >
@@ -113,7 +113,7 @@ export function DirectoryView() {
                 onClick={() => setDirectoryGenFilter(bucket)}
                 className={`min-h-[44px] px-3.5 rounded-[8px] text-[13px] font-medium border transition-colors ${
                   directoryGenFilter === bucket
-                    ? "bg-secondary text-primary border-secondary"
+                    ? "bg-secondary text-on-secondary border-secondary"
                     : "bg-primary text-font border-font/14 hover:bg-surface-subtle"
                 }`}
               >
@@ -125,7 +125,7 @@ export function DirectoryView() {
           <button
             type="button"
             onClick={() => openQuickAdd({ anchorPersonId: null, relation: null })}
-            className="min-h-[44px] px-4 rounded-[8px] bg-secondary text-primary text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-92 shrink-0"
+            className="min-h-[44px] px-4 rounded-[8px] bg-secondary text-on-secondary text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-92 shrink-0"
           >
             <IconPlus size={16} />
             <span>Tambah Anggota</span>
@@ -190,7 +190,7 @@ export function DirectoryView() {
                                 </span>
                               )}
                               {kinship && (
-                                <span className="inline-flex px-1.5 py-[2px] rounded-[4px] bg-secondary text-primary text-[11px] font-medium leading-none">
+                                <span className="inline-flex px-1.5 py-[2px] rounded-[4px] bg-secondary text-on-secondary text-[11px] font-medium leading-none">
                                   {kinship.label}
                                 </span>
                               )}

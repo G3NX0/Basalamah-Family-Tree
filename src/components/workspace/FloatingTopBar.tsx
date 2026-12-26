@@ -5,7 +5,9 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconClose,
+  IconMoon,
   IconSearch,
+  IconSun,
   IconTree,
 } from "@/components/icons/Icons";
 import { ViewerSelector } from "@/components/shared/ViewerSelector";
@@ -30,6 +32,8 @@ export function FloatingTopBar() {
   const syncStatus = useFamilyStore((s) => s.syncStatus);
   const directorySearch = useFamilyStore((s) => s.directorySearch);
   const setDirectorySearch = useFamilyStore((s) => s.setDirectorySearch);
+  const theme = useFamilyStore((s) => s.theme);
+  const toggleTheme = useFamilyStore((s) => s.toggleTheme);
 
   const isCanvas = viewMode === "canvas";
   const hasMatches = searchMatchIds.length > 0;
@@ -39,7 +43,6 @@ export function FloatingTopBar() {
       ? persons.find((p) => p.id === searchMatchIds[activeMatchIndex]) ?? null
       : null;
 
-  // Global "/" shortcut to focus search quickly
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -78,6 +81,9 @@ export function FloatingTopBar() {
     }
   };
 
+  const themeToggleLabel =
+    theme === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap";
+
   return (
     <header className="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2 pointer-events-none">
       {/* Row 1 (Mobile) / Island 1 (Desktop Left): Brand + View Switcher (HUD blur 1 of 2) */}
@@ -85,20 +91,20 @@ export function FloatingTopBar() {
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 pl-2.5 sm:pl-3 pr-1 sm:pr-1.5 py-1 rounded-[12px] bg-primary/92 backdrop-blur-sm border border-font/10 hud-whisper min-w-0">
           <div className="flex items-center gap-1.5 sm:gap-2 pr-1.5 sm:pr-2.5 border-r hairline-divider shrink-0">
             <IconTree size={16} className="text-secondary shrink-0 sm:w-[18px] sm:h-[18px]" />
-            <h1 className="font-display-editorial text-[15px] sm:text-[18px] font-semibold tracking-[-0.02em] text-font whitespace-nowrap">
+            <h1 className="font-display-editorial text-[14.5px] sm:text-[18px] font-semibold tracking-[-0.02em] text-font whitespace-nowrap">
               Basalamah<span className="hidden sm:inline font-normal text-on-surface-muted"> Silsilah</span>
             </h1>
           </div>
 
           <nav
             aria-label="Mode tampilan"
-            className="flex items-center p-0.5 rounded-[8px] bg-font/[0.04] shrink-0"
+            className="flex items-center p-0.5 rounded-[8px] bg-font/[0.05] shrink-0"
           >
             <button
               type="button"
               aria-pressed={isCanvas}
               onClick={() => setViewMode("canvas")}
-              className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 rounded-[6px] text-[12.5px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 rounded-[6px] text-[12px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
                 isCanvas
                   ? "bg-primary text-font border border-font/14"
                   : "text-on-surface-muted hover:text-font border border-transparent"
@@ -110,7 +116,7 @@ export function FloatingTopBar() {
               type="button"
               aria-pressed={!isCanvas}
               onClick={() => setViewMode("directory")}
-              className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 rounded-[6px] text-[12.5px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 rounded-[6px] text-[12px] sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
                 !isCanvas
                   ? "bg-primary text-font border border-font/14"
                   : "text-on-surface-muted hover:text-font border border-transparent"
@@ -122,8 +128,17 @@ export function FloatingTopBar() {
           </nav>
         </div>
 
-        {/* Mobile Right: Viewer + Presence */}
-        <div className="pointer-events-auto lg:hidden shrink-0">
+        {/* Mobile Right: Theme toggle + Viewer + Presence */}
+        <div className="pointer-events-auto lg:hidden flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={themeToggleLabel}
+            title={themeToggleLabel}
+            className="w-[40px] h-[44px] rounded-[12px] bg-primary hud-whisper border border-font/10 flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
+          >
+            {theme === "dark" ? <IconSun size={16} /> : <IconMoon size={16} />}
+          </button>
           <ViewerSelector
             onlineCount={onlineCount}
             isOffline={syncStatus === "reconnecting"}
@@ -217,8 +232,18 @@ export function FloatingTopBar() {
         )}
       </div>
 
-      {/* Island 3 (Desktop Right): Viewer + Presence unified pill */}
-      <div className="pointer-events-auto hidden lg:flex items-center">
+      {/* Island 3 (Desktop Right): Theme Toggle + Viewer + Presence unified pill */}
+      <div className="pointer-events-auto hidden lg:flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={themeToggleLabel}
+          title={themeToggleLabel}
+          className="w-11 h-11 rounded-[12px] bg-primary hud-whisper border border-font/10 flex items-center justify-center text-font hover:bg-surface-subtle transition-colors"
+        >
+          {theme === "dark" ? <IconSun size={17} /> : <IconMoon size={17} />}
+        </button>
+
         <ViewerSelector
           onlineCount={onlineCount}
           isOffline={syncStatus === "reconnecting"}
