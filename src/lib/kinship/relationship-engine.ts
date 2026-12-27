@@ -215,24 +215,31 @@ function resolveBloodLabel(
     return "Sepupu";
   }
 
-  // Great-uncle / great-aunt (3, 1)
-  if (up === 3 && down === 1) {
-    if (isAr) {
-      if (side === "PATERNAL") return g === "M" ? "Ami Jidi" : g === "F" ? "Ame Jidi" : "Kerabat Jidi";
-      if (side === "MATERNAL") return g === "M" ? "Hal Jida" : g === "F" ? "Haleh Jida" : "Kerabat Jida";
-    }
-    return g === "M" ? "Kakek Paman" : g === "F" ? "Nenek Bibi" : "Kerabat Buyut";
+  // Great-uncle / great-aunt / grandparent-generation collateral (generationDelta === 2)
+  if (up - down === 2 && down >= 1) {
+    if (isAr) return g === "M" ? "Jidi" : g === "F" ? "Jida" : "Jidi / Jida";
+    return g === "M" ? "Kakek" : g === "F" ? "Nenek" : "Kakek / Nenek";
   }
 
-  // Cousin once removed etc.
-  if (up === 3 && down === 2) {
-    return isAr
-      ? side === "PATERNAL"
-        ? "Ami / Ame (Sepupu Abi)"
-        : side === "MATERNAL"
-        ? "Hal / Haleh (Sepupu Umi)"
-        : "Sepupu Orang Tua"
-      : "Paman / Bibi (Sepupu Orang Tua)";
+  // Buyut-generation collateral (generationDelta >= 3)
+  if (up - down >= 3 && down >= 1) {
+    if (isAr) {
+      if (up - down === 3) {
+        return g === "M" ? "Buyut (Jidi)" : g === "F" ? "Buyut (Jida)" : "Buyut";
+      }
+      return `Leluhur (Gen +${up - down})`;
+    }
+    return up - down === 3 ? "Buyut" : `Leluhur (Gen +${up - down})`;
+  }
+
+  // Cousin once removed etc. (generationDelta === 1, i.e., parent's cousin)
+  if (up - down === 1 && down >= 2) {
+    if (isAr) {
+      if (side === "PATERNAL") return g === "M" ? "Ami" : g === "F" ? "Ame" : "Ami / Ame";
+      if (side === "MATERNAL") return g === "M" ? "Hal" : g === "F" ? "Haleh" : "Hal / Haleh";
+      return g === "M" ? "Ami / Hal" : g === "F" ? "Ame / Haleh" : "Paman / Bibi";
+    }
+    return g === "M" ? "Paman" : g === "F" ? "Bibi" : "Paman / Bibi";
   }
 
   if (up === 2 && down === 3) {
@@ -258,10 +265,14 @@ function findBestLca(
 
     for (const a of visitsA) {
       for (const b of visitsB) {
+        const delta = a.depth - b.depth;
         const total = a.depth + b.depth;
-        // Prefer known paternal/maternal side when tied
+        // For elders in cross-generation cousin marriages (e.g. Hamzah -> Zakiyah),
+        // prefer the more senior/respectful generation call (Jidi/Jida over Hal/Haleh),
+        // then shortest path, then known paternal/maternal side.
+        const elderBonus = delta > 0 ? -delta * 2 : 0;
         const sideBonus = a.side !== "UNKNOWN" ? -0.1 : 0;
-        const score = total + sideBonus;
+        const score = total + elderBonus + sideBonus;
         if (!best || score < best.score) {
           best = { a, b, score };
         }
@@ -421,6 +432,14 @@ export function findKinship(
       } else if (relativeBlood.lineageSide === "MATERNAL") {
         label = target.gender === "M" ? "Hal (Suami Haleh)" : target.gender === "F" ? "Haleh (Istri Hal)" : label;
       }
+    } else if (relativeBlood.generationDelta === 2) {
+      if (locale === "ar-id") {
+        label = target.gender === "M" ? "Jidi" : target.gender === "F" ? "Jida" : "Jidi / Jida";
+      } else {
+        label = target.gender === "M" ? "Kakek" : target.gender === "F" ? "Nenek" : "Kakek / Nenek";
+      }
+    } else if (relativeBlood.generationDelta === 3) {
+      label = "Buyut";
     }
 
     return {

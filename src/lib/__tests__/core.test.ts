@@ -242,6 +242,18 @@ describe("dual-locale kinship engine (id & ar-id)", () => {
     expect(findKinship("azam", "sepupu-p", graph, "id")?.label).toBe("Sepupu");
   });
 
+  it("addresses grandparent-generation siblings and cousins as Jidi/Jida (Kakek/Nenek), never Hal/Haleh", () => {
+    // keponakan (Bilal, Gen 4) -> ami (Fauzi, Gen 2, brother of grandfather) & ame (Nadia, Gen 2, sister of grandfather)
+    expect(findKinship("keponakan", "ami", graph, "ar-id")?.label).toBe("Jidi");
+    expect(findKinship("keponakan", "ame", graph, "ar-id")?.label).toBe("Jida");
+    expect(findKinship("keponakan", "ami", graph, "id")?.label).toBe("Kakek");
+    expect(findKinship("keponakan", "ame", graph, "id")?.label).toBe("Nenek");
+    // keponakan (Bilal) -> buyut (Gen 0, direct +4 ancestor -> Canggah)
+    expect(findKinship("keponakan", "buyut", graph, "ar-id")?.label).toBe("Canggah");
+    // keponakan (Bilal) -> sepupu-p (Laila, cousin of Bilal's mother Rania) -> Haleh (maternal side, Gen +1)
+    expect(findKinship("keponakan", "sepupu-p", graph, "ar-id")?.label).toBe("Haleh");
+  });
+
   it("returns null for completely disconnected nodes", () => {
     expect(findKinship("azam", "orphan", graph, "ar-id")).toBeNull();
   });
