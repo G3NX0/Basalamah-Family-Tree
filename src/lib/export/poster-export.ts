@@ -1,5 +1,6 @@
 import { LAYOUT_CONSTANTS } from "@/lib/constants/design-tokens";
 import { findKinship } from "@/lib/kinship/relationship-engine";
+import { computeUnionBusOffsets } from "@/lib/layout/bus-lanes";
 import type { ComputedTreeLayout } from "@/lib/layout/tree-layout";
 import { formatLifespan, getInitials } from "@/lib/utils/date-format";
 import { getDeceasedHonorific } from "@/lib/utils/generation-cohort";
@@ -158,7 +159,18 @@ export function buildFamilyPosterSvg(
     const uy = uItem.y + LAYOUT_CONSTANTS.UNION_SIZE / 2 + offsetY;
     const dash = u.status === "DIVORCED" || u.status === "WIDOWED" ? ' stroke-dasharray="4 4"' : "";
 
-    if (p1 && p2) {
+    if (uItem.isTieredSpouse && p1 && p2) {
+      const hubIsTop = p1.y <= p2.y;
+      const hub = hubIsTop ? p1 : p2;
+      const spouse = hubIsTop ? p2 : p1;
+      const hx = hub.x + LAYOUT_CONSTANTS.NODE_WIDTH / 2 + offsetX;
+      const hy = hub.y + LAYOUT_CONSTANTS.NODE_HEIGHT + offsetY;
+      const sx = spouse.x + LAYOUT_CONSTANTS.NODE_WIDTH / 2 + offsetX;
+      const sy = spouse.y + offsetY;
+      parts.push(
+        `<path d="M ${hx} ${hy} L ${sx} ${sy}" fill="none" stroke="${palette.edge}" stroke-width="1.6"${dash} />`
+      );
+    } else if (p1 && p2) {
       const p1Left = p1.x <= p2.x;
       const left = p1Left ? p1 : p2;
       const right = p1Left ? p2 : p1;
@@ -178,6 +190,9 @@ export function buildFamilyPosterSvg(
     }
   }
 
+  const activeParentUnionIds = new Set(graph.parentChild.map((pc) => pc.unionId));
+  const busOffsets = computeUnionBusOffsets(layout.unions, activeParentUnionIds);
+
   for (const pc of graph.parentChild) {
     const uItem = unionPos.get(pc.unionId);
     const child = personPos.get(pc.childId);
@@ -186,7 +201,8 @@ export function buildFamilyPosterSvg(
     const sy = uItem.y + LAYOUT_CONSTANTS.UNION_SIZE + offsetY;
     const tx = child.x + LAYOUT_CONSTANTS.NODE_WIDTH / 2 + offsetX;
     const ty = child.y + offsetY;
-    const midY = Math.round((sy + ty) / 2);
+    const busOffset = busOffsets.get(pc.unionId) ?? 0;
+    const midY = Math.round((sy + ty) / 2 + busOffset);
     const dash = pc.relationType === "ADOPTED" ? ' stroke-dasharray="4 4"' : "";
     parts.push(
       `<path d="M ${sx} ${sy} L ${sx} ${midY} L ${tx} ${midY} L ${tx} ${ty}" fill="none" stroke="${palette.edge}" stroke-width="1.8"${dash} />`

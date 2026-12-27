@@ -18,6 +18,7 @@ import { IconPlus } from "@/components/icons/Icons";
 import { LAYOUT_CONSTANTS, STORAGE_KEYS } from "@/lib/constants/design-tokens";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { computeCollapsedGraph } from "@/lib/layout/branch-collapse";
+import { computeUnionBusOffsets } from "@/lib/layout/bus-lanes";
 import {
   findPrimaryHubBranches,
   isDescendantOfUnion,
@@ -616,6 +617,11 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       }
     }
 
+    const activeParentUnionIds = new Set(
+      visibleGraph.parentChild.map((pc) => pc.unionId)
+    );
+    const busOffsets = computeUnionBusOffsets(layout.unions, activeParentUnionIds);
+
     for (const pc of visibleGraph.parentChild) {
       const union = layout.unions.find((u) => u.union.id === pc.unionId)?.union;
       if (!union) continue;
@@ -640,6 +646,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           isDimmed,
           isDashed: pc.relationType === "ADOPTED",
           kind: "parent-child",
+          busOffset: busOffsets.get(union.id) ?? 0,
         },
       });
     }

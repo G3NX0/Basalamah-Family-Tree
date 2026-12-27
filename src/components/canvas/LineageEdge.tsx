@@ -14,6 +14,7 @@ export interface LineageEdgeData extends Record<string, unknown> {
   isDimmed: boolean;
   isDashed?: boolean;
   kind: "marriage" | "parent-child";
+  busOffset?: number;
 }
 
 export type LineageFlowEdge = Edge<LineageEdgeData, "lineage">;
@@ -32,6 +33,12 @@ function LineageEdgeComponent({
   const isDimmed = data?.isDimmed ?? false;
   const isDashed = data?.isDashed ?? false;
   const kind = data?.kind ?? "parent-child";
+  const busOffset = data?.busOffset ?? 0;
+
+  const centerY =
+    kind === "parent-child"
+      ? Math.round((sourceY + targetY) / 2 + busOffset)
+      : undefined;
 
   const [edgePath] =
     kind === "marriage"
@@ -43,8 +50,9 @@ function LineageEdgeComponent({
           targetX,
           targetY,
           targetPosition,
-          borderRadius: 14,
-          offset: 18,
+          centerY,
+          borderRadius: 12,
+          offset: 16,
         });
 
   const stroke = isActive ? "var(--c-accent)" : "var(--c-edge)";
