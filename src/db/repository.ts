@@ -30,6 +30,12 @@ export function getStorageMode(): StorageMode {
   return isDatabaseConfigured() ? "supabase" : "local";
 }
 
+function safeIso(value: Date | string | null | undefined): string {
+  if (!value) return new Date().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  return String(value);
+}
+
 function mapPerson(row: typeof persons.$inferSelect): PersonRecord {
   return {
     id: row.id,
@@ -47,9 +53,9 @@ function mapPerson(row: typeof persons.$inferSelect): PersonRecord {
     location: row.location,
     phone: row.phone,
     version: row.version,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+    createdAt: safeIso(row.createdAt),
+    updatedAt: safeIso(row.updatedAt),
+    deletedAt: row.deletedAt ? safeIso(row.deletedAt) : null,
   };
 }
 
@@ -61,9 +67,9 @@ function mapUnion(row: typeof unions.$inferSelect): UnionRecord {
     status: (row.status as UnionStatus) || "MARRIED",
     marriageYear: row.marriageYear,
     version: row.version,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+    createdAt: safeIso(row.createdAt),
+    updatedAt: safeIso(row.updatedAt),
+    deletedAt: row.deletedAt ? safeIso(row.deletedAt) : null,
   };
 }
 
@@ -74,8 +80,8 @@ function mapParentChild(row: typeof parentChild.$inferSelect): ParentChildRecord
     childId: row.childId,
     relationType: (row.relationType as ParentChildRelationType) || "BIOLOGICAL",
     birthOrder: row.birthOrder,
-    createdAt: row.createdAt.toISOString(),
-    deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+    createdAt: safeIso(row.createdAt),
+    deletedAt: row.deletedAt ? safeIso(row.deletedAt) : null,
   };
 }
 
@@ -650,7 +656,7 @@ export async function getHistoryAndDeletedRepo(limit = 30): Promise<{
     actorLabel: row.actorLabel,
     beforeSnapshot: row.beforeSnapshot,
     afterSnapshot: row.afterSnapshot,
-    createdAt: row.createdAt.toISOString(),
+    createdAt: safeIso(row.createdAt),
   }));
 
   return {
