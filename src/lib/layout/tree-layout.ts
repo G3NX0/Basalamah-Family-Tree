@@ -83,6 +83,7 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     pairUnionsByPerson.set(u.partner2Id, [...(pairUnionsByPerson.get(u.partner2Id) ?? []), u]);
   }
 
+  const childIdsWithParents = new Set(graph.parentChild.map((pc) => pc.childId));
   const personToCluster = new Map<string, string>();
   const clusters = new Map<string, UnionCluster>();
   const visited = new Set<string>();
@@ -109,9 +110,11 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
       }
     }
 
-    // Check if this spouse group has a hub person with >= 2 partners (remarriage / polygamy).
-    // Placing 3+ cards in one horizontal row causes union rings or child lines to merge/overlap,
-    // so we split into a clean tiered layout: hub on top row, each spouse heading their own branch below.
+    // Check if this spouse group should use a Tiered Multi-Union Hub (hub on top row,
+    // each spouse heading their own branch below):
+    // - Always for >= 3 partners (4+ cards in one row causes union rings to overlap middle cards).
+    // - For 2 partners ONLY when none of the non-hub spouses have parents in the tree
+    //   (prevents lifting a son-in-law like Sastra Atmaja up onto his mother-in-law's row).
     const hubCandidate =
       groupIds.length >= 3
         ? groupIds
@@ -119,7 +122,15 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
             .sort((a, b) => b.deg - a.deg)[0]
         : null;
 
-    if (hubCandidate && hubCandidate.deg >= 2) {
+    const hubSpousesHaveParents = hubCandidate
+      ? groupIds.some((id) => id !== hubCandidate.id && childIdsWithParents.has(id))
+      : false;
+
+    const useTieredHub =
+      Boolean(hubCandidate) &&
+      (hubCandidate!.deg >= 3 || (hubCandidate!.deg === 2 && !hubSpousesHaveParents));
+
+    if (hubCandidate && useTieredHub) {
       const hubId = hubCandidate.id;
       const hubPerson = personById.get(hubId)!;
       const hubClusterId = `cluster:${hubId}`;
