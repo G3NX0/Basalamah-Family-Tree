@@ -647,6 +647,36 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     return out;
   }, [layout, visibleGraph.parentChild, portalUnionSet, pathUnionSet, pathPersonSet, isSearchActive, searchMatchSet]);
 
+  const activeHubFilter = useMemo(() => {
+    if (hubBranches.length < 3) return null;
+    const openBranches = hubBranches.filter(
+      (b) => !collapsedUnionIds.includes(b.unionId)
+    );
+    if (openBranches.length === hubBranches.length) return "all";
+    if (openBranches.length === 1) return openBranches[0].unionId;
+    return "custom";
+  }, [hubBranches, collapsedUnionIds]);
+
+  const handleSelectHubBranch = useCallback(
+    (target: "all" | string) => {
+      if (target === "all") {
+        expandAllBranches();
+        return;
+      }
+      const toCollapse = hubBranches
+        .filter((b) => b.unionId !== target)
+        .map((b) => b.unionId);
+      setCollapsedUnionIds(toCollapse);
+      const selectedBranch = hubBranches.find((b) => b.unionId === target);
+      if (selectedBranch) {
+        window.setTimeout(() => {
+          focusPerson(selectedBranch.spouseId);
+        }, 220);
+      }
+    },
+    [expandAllBranches, hubBranches, setCollapsedUnionIds, focusPerson]
+  );
+
   if (persons.length === 0) {
     return (
       <div className="w-full h-full infinity-canvas-bg flex items-center justify-center p-6">
@@ -705,36 +735,6 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       </div>
     );
   }
-
-  const activeHubFilter = useMemo(() => {
-    if (hubBranches.length < 3) return null;
-    const openBranches = hubBranches.filter(
-      (b) => !collapsedUnionIds.includes(b.unionId)
-    );
-    if (openBranches.length === hubBranches.length) return "all";
-    if (openBranches.length === 1) return openBranches[0].unionId;
-    return "custom";
-  }, [hubBranches, collapsedUnionIds]);
-
-  const handleSelectHubBranch = useCallback(
-    (target: "all" | string) => {
-      if (target === "all") {
-        expandAllBranches();
-        return;
-      }
-      const toCollapse = hubBranches
-        .filter((b) => b.unionId !== target)
-        .map((b) => b.unionId);
-      setCollapsedUnionIds(toCollapse);
-      const selectedBranch = hubBranches.find((b) => b.unionId === target);
-      if (selectedBranch) {
-        window.setTimeout(() => {
-          focusPerson(selectedBranch.spouseId);
-        }, 220);
-      }
-    },
-    [expandAllBranches, hubBranches, setCollapsedUnionIds, focusPerson]
-  );
 
   return (
     <div className="relative w-full h-full infinity-canvas-bg">
