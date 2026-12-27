@@ -108,7 +108,7 @@ export function DirectoryView() {
           id: p.id,
           person: p,
           genKey: m?.genKey ?? "abs:0",
-          genLabel: m?.genLabel ?? "Gen 1",
+          genLabel: m?.genLabel ?? "Generasi 1",
           kinshipLabel: kinship?.label ?? null,
           lifespan: formatLifespan(p),
         };

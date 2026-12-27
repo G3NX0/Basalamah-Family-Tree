@@ -40,7 +40,7 @@ export function getGenerationBucketLabel(
 
 /**
  * Returns a clean POV-relative generation group label for the Directory.
- * When `povPersonId` is null (default, no POV), labels stay strictly objective ("Gen 1", "Gen 2", ...).
+ * When `povPersonId` is null (default, no POV), labels stay strictly objective ("Generasi 1", "Generasi 2", ...).
  * When `povPersonId` is active, delta = rank(pov) - rank(person) maps to relative kinship labels.
  */
 export function getRelativeGenerationLabel(
@@ -49,7 +49,7 @@ export function getRelativeGenerationLabel(
   locale: KinshipLocale
 ): string {
   if (delta === null) {
-    return `Gen ${absoluteRank + 1}`;
+    return `Generasi ${absoluteRank + 1}`;
   }
   const isAr = locale === "ar-id";
   if (delta >= 3) return "Buyut";

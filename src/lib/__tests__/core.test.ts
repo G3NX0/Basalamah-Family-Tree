@@ -297,17 +297,17 @@ describe("generation cohort and deceased honorific helpers", () => {
   it("classifies birth years into exact generational cohorts", () => {
     expect(getGenerationCohort(null)).toBeNull();
     expect(getGenerationCohort(undefined)).toBeNull();
-    expect(getGenerationCohort(1945)).toBe("Silent Gen");
-    expect(getGenerationCohort(1946)).toBe("Boomer");
-    expect(getGenerationCohort(1964)).toBe("Boomer");
-    expect(getGenerationCohort(1972)).toBe("Gen X");
-    expect(getGenerationCohort(1980)).toBe("Gen X");
-    expect(getGenerationCohort(1981)).toBe("Milenial");
-    expect(getGenerationCohort(1996)).toBe("Milenial");
-    expect(getGenerationCohort(1997)).toBe("Gen Z");
-    expect(getGenerationCohort(2012)).toBe("Gen Z");
-    expect(getGenerationCohort(2013)).toBe("Gen Alpha");
-    expect(getGenerationCohort(2023)).toBe("Gen Alpha");
+    expect(getGenerationCohort(1945)).toBe("Generasi Silent");
+    expect(getGenerationCohort(1946)).toBe("Generasi Boomer");
+    expect(getGenerationCohort(1964)).toBe("Generasi Boomer");
+    expect(getGenerationCohort(1972)).toBe("Generasi X");
+    expect(getGenerationCohort(1980)).toBe("Generasi X");
+    expect(getGenerationCohort(1981)).toBe("Generasi Milenial");
+    expect(getGenerationCohort(1996)).toBe("Generasi Milenial");
+    expect(getGenerationCohort(1997)).toBe("Generasi Z");
+    expect(getGenerationCohort(2012)).toBe("Generasi Z");
+    expect(getGenerationCohort(2013)).toBe("Generasi Alpha");
+    expect(getGenerationCohort(2023)).toBe("Generasi Alpha");
   });
 
   it("returns respectful Indonesian honorifics by gender", () => {

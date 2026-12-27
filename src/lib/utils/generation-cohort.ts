@@ -12,12 +12,12 @@ export function getGenerationCohort(
   }
   const year = Math.trunc(birthYear);
   if (year < 1850 || year > 2100) return null;
-  if (year <= 1945) return "Silent Gen";
-  if (year <= 1964) return "Boomer";
-  if (year <= 1980) return "Gen X";
-  if (year <= 1996) return "Milenial";
-  if (year <= 2012) return "Gen Z";
-  return "Gen Alpha";
+  if (year <= 1945) return "Generasi Silent";
+  if (year <= 1964) return "Generasi Boomer";
+  if (year <= 1980) return "Generasi X";
+  if (year <= 1996) return "Generasi Milenial";
+  if (year <= 2012) return "Generasi Z";
+  return "Generasi Alpha";
 }
 
 /**
