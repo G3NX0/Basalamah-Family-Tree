@@ -109,17 +109,17 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
       }
     }
 
-    // Check if this spouse group has a hub person with >= 3 partners (e.g. polygamy).
-    // Placing 4+ cards in one horizontal row causes union rings to overlap middle spouses,
+    // Check if this spouse group has a hub person with >= 2 partners (remarriage / polygamy).
+    // Placing 3+ cards in one horizontal row causes union rings or child lines to merge/overlap,
     // so we split into a clean tiered layout: hub on top row, each spouse heading their own branch below.
     const hubCandidate =
-      groupIds.length >= 4
+      groupIds.length >= 3
         ? groupIds
             .map((id) => ({ id, deg: spouseAdj.get(id)?.size ?? 0 }))
             .sort((a, b) => b.deg - a.deg)[0]
         : null;
 
-    if (hubCandidate && hubCandidate.deg >= 3) {
+    if (hubCandidate && hubCandidate.deg >= 2) {
       const hubId = hubCandidate.id;
       const hubPerson = personById.get(hubId)!;
       const hubClusterId = `cluster:${hubId}`;
@@ -373,6 +373,7 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
         "elk.spacing.nodeNode": String(BRANCH_GAP),
         "elk.spacing.componentComponent": String(COMPONENT_GAP),
         "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
+        "elk.layered.crossingMinimization.forceNodeModelOrder": "true",
         "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
         "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
       },
