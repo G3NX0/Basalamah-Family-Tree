@@ -18,10 +18,10 @@ export function getDb() {
     globalForDb.pgClient ??
     postgres(process.env.DATABASE_URL!, {
       prepare: false, // Required for Supabase Supavisor transaction pooler (port 6543)
-      max: 5,
+      max: process.env.NODE_ENV === "production" ? 1 : 5,
+      idle_timeout: 20,
+      connect_timeout: 10,
     });
-  if (process.env.NODE_ENV !== "production") {
-    globalForDb.pgClient = client;
-  }
+  globalForDb.pgClient = client;
   return drizzle(client, { schema });
 }

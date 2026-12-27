@@ -271,9 +271,17 @@ export async function addRelativeAction(rawInput: unknown): Promise<
       delta,
     };
   } catch (err) {
+    console.error("[addRelativeAction] failed:", err);
+    const raw = err instanceof Error ? err.message : "";
+    if (raw.startsWith("Failed query:")) {
+      return {
+        ok: false,
+        error: "Koneksi ke database sedang sibuk. Tunggu sebentar lalu coba Simpan lagi.",
+      };
+    }
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Gagal menambahkan relasi.",
+      error: raw || "Gagal menambahkan relasi.",
     };
   }
 }
