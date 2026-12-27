@@ -670,6 +670,40 @@ export async function localExecuteUndo(changeLogId: string): Promise<{
   });
 }
 
+export async function localUpdateUnionStatus(
+  unionId: string,
+  status: UnionRecord["status"],
+  actorLabel: string | null
+): Promise<{ union: UnionRecord; changeLogId: string }> {
+  return mutateLocalDb((db) => {
+    const idx = db.unions.findIndex((u) => u.id === unionId && !u.deletedAt);
+    if (idx === -1) {
+      throw new Error("Relasi pernikahan tidak ditemukan.");
+    }
+    const before = db.unions[idx];
+    const now = new Date().toISOString();
+    const updated: UnionRecord = {
+      ...before,
+      status,
+      version: before.version + 1,
+      updatedAt: now,
+    };
+    db.unions[idx] = updated;
+    const changeLogId = crypto.randomUUID();
+    db.changeLogs.unshift({
+      id: changeLogId,
+      entityType: "union",
+      entityId: unionId,
+      action: "UPDATE",
+      actorLabel,
+      beforeSnapshot: before as unknown as Record<string, unknown>,
+      afterSnapshot: updated as unknown as Record<string, unknown>,
+      createdAt: now,
+    });
+    return { union: updated, changeLogId };
+  });
+}
+
 export async function localSoftDeleteParentChild(
   linkId: string,
   actorLabel: string | null

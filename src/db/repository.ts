@@ -12,6 +12,7 @@ import {
   localSoftDeleteParentChild,
   localSoftDeletePerson,
   localUpdatePerson,
+  localUpdateUnionStatus,
 } from "./local-store";
 import type {
   ChangeLogRecord,
@@ -389,6 +390,49 @@ export async function createUnionRepo(
       })
       .returning({ id: changeLogs.id });
     return { union: mapped, changeLogId: log.id };
+  });
+}
+
+export async function updateUnionStatusRepo(
+  unionId: string,
+  status: UnionStatus,
+  actorLabel: string | null
+): Promise<{ union: UnionRecord; changeLogId: string }> {
+  if (!isDatabaseConfigured()) {
+    return localUpdateUnionStatus(unionId, status, actorLabel);
+  }
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(unions)
+      .where(and(eq(unions.id, unionId), isNull(unions.deletedAt)));
+    if (!existing) {
+      throw new Error("Relasi pernikahan tidak ditemukan.");
+    }
+    const [updated] = await tx
+      .update(unions)
+      .set({
+        status,
+        version: existing.version + 1,
+        updatedAt: new Date(),
+      })
+      .where(eq(unions.id, unionId))
+      .returning();
+    const beforeMapped = mapUnion(existing);
+    const afterMapped = mapUnion(updated);
+    const [log] = await tx
+      .insert(changeLogs)
+      .values({
+        entityType: "union",
+        entityId: unionId,
+        action: "UPDATE",
+        actorLabel,
+        beforeSnapshot: beforeMapped as unknown as Record<string, unknown>,
+        afterSnapshot: afterMapped as unknown as Record<string, unknown>,
+      })
+      .returning({ id: changeLogs.id });
+    return { union: afterMapped, changeLogId: log.id };
   });
 }
 

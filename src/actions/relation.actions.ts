@@ -9,17 +9,20 @@ import {
   createUnionRepo,
   getFullActiveGraph,
   softDeleteParentChildRepo,
+  updateUnionStatusRepo,
 } from "@/db/repository";
 import { assertEditAuthorized } from "@/lib/auth/edit-pin";
 import { broadcastGraphDeltaServer } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import { wouldCreateCycle } from "@/lib/validation/cycle-guard";
 import { addRelativeInputSchema } from "@/lib/validation/person.schema";
+import { z } from "zod";
 import type {
   BroadcastPayload,
   ParentChildRecord,
   PersonRecord,
   UnionRecord,
+  UnionStatus,
 } from "@/types/family";
 
 async function enforceRateLimit(): Promise<string | null> {
@@ -271,6 +274,54 @@ export async function addRelativeAction(rawInput: unknown): Promise<
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Gagal menambahkan relasi.",
+    };
+  }
+}
+
+const updateUnionStatusSchema = z.object({
+  unionId: z.string().min(1),
+  status: z.enum(["MARRIED", "DIVORCED", "WIDOWED"]),
+});
+
+export async function updateUnionStatusAction(
+  unionId: string,
+  status: UnionStatus,
+  actorLabel: string | null = null
+): Promise<
+  | { ok: true; union: UnionRecord; changeLogId: string; delta: BroadcastPayload }
+  | { ok: false; error: string }
+> {
+  try {
+    const limitErr = await enforceRateLimit();
+    if (limitErr) return { ok: false, error: limitErr };
+
+    const parsed = updateUnionStatusSchema.safeParse({ unionId, status });
+    if (!parsed.success) {
+      return { ok: false, error: "Status pernikahan tidak valid." };
+    }
+
+    const { union, changeLogId } = await updateUnionStatusRepo(
+      parsed.data.unionId,
+      parsed.data.status,
+      actorLabel
+    );
+    const delta: BroadcastPayload = {
+      type: "GRAPH_DELTA",
+      mutationId: crypto.randomUUID(),
+      source: "server",
+      unions: [union],
+    };
+
+    await broadcastGraphDeltaServer(delta);
+    revalidatePath("/");
+    return { ok: true, union, changeLogId, delta };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Gagal memperbarui status pernikahan.",
     };
   }
 }

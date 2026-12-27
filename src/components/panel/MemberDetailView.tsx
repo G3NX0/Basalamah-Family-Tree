@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { updateUnionStatusAction } from "@/actions/relation.actions";
 import {
   IconCalendar,
   IconEdit,
@@ -20,7 +21,11 @@ import { findKinship } from "@/lib/kinship/relationship-engine";
 import { formatLifespan, formatWhatsAppUrl } from "@/lib/utils/date-format";
 import { getDeceasedHonorific, getGenerationCohort } from "@/lib/utils/generation-cohort";
 import { useFamilyStore } from "@/store/use-family-store";
-import type { PersonRecord, RelativeRelationKind } from "@/types/family";
+import type {
+  PersonRecord,
+  RelativeRelationKind,
+  UnionStatus,
+} from "@/types/family";
 
 interface MemberDetailViewProps {
   person: PersonRecord;
@@ -33,8 +38,19 @@ interface MemberDetailViewProps {
 
 interface RelationGroup {
   title: string;
-  items: Array<{ person: PersonRecord; role: string }>;
+  items: Array<{
+    person: PersonRecord;
+    role: string;
+    unionId?: string;
+    unionStatus?: UnionStatus;
+  }>;
 }
+
+const UNION_STATUS_OPTIONS: Array<{ value: UnionStatus; label: string }> = [
+  { value: "MARRIED", label: "Menikah" },
+  { value: "DIVORCED", label: "Cerai" },
+  { value: "WIDOWED", label: "Wafat" },
+];
 
 export function MemberDetailView({
   person,
@@ -52,6 +68,49 @@ export function MemberDetailView({
   const kinshipLocale = useFamilyStore((s) => s.kinshipLocale);
   const setViewerPersonId = useFamilyStore((s) => s.setViewerPersonId);
   const showToast = useFamilyStore((s) => s.showToast);
+  const applyDelta = useFamilyStore((s) => s.applyDelta);
+  const pushUndo = useFamilyStore((s) => s.pushUndo);
+  const openPinModal = useFamilyStore((s) => s.openPinModal);
+  const [updatingUnionId, setUpdatingUnionId] = useState<string | null>(null);
+
+  const handleUnionStatusChange = async (
+    unionId: string,
+    nextStatus: UnionStatus,
+    spouseName: string
+  ) => {
+    if (isOffline || updatingUnionId) return;
+    setUpdatingUnionId(unionId);
+    try {
+      const res = await updateUnionStatusAction(unionId, nextStatus, null);
+      if (!res.ok) {
+        if (res.error.includes("PIN_REQUIRED") || res.error.includes("PIN keluarga")) {
+          openPinModal();
+        }
+        showToast({ message: res.error, tone: "error" });
+        return;
+      }
+      applyDelta(res.delta, true);
+      const label =
+        nextStatus === "DIVORCED"
+          ? "Cerai"
+          : nextStatus === "WIDOWED"
+          ? "Ditinggal wafat"
+          : "Menikah";
+      if (res.changeLogId) {
+        pushUndo({
+          changeLogId: res.changeLogId,
+          label: `Status ${spouseName}: ${label}`,
+          timestamp: Date.now(),
+        });
+      }
+      showToast({
+        message: `Status dengan ${spouseName} diubah menjadi ${label}.`,
+        undoChangeLogId: res.changeLogId || undefined,
+      });
+    } finally {
+      setUpdatingUnionId(null);
+    }
+  };
 
   const activePovId = viewerPersonId ?? selectedPersonId;
   const isLockedSelf = viewerPersonId === person.id;
@@ -121,7 +180,7 @@ export function MemberDetailView({
       }
     }
 
-    const spouseItems: Array<{ person: PersonRecord; role: string }> = [];
+    const spouseItems: RelationGroup["items"] = [];
     const myUnions = unions.filter(
       (u) => u.partner1Id === person.id || u.partner2Id === person.id
     );
@@ -137,7 +196,12 @@ export function MemberDetailView({
             : sp.gender === "F"
             ? "Istri"
             : "Pasangan";
-        spouseItems.push({ person: sp, role });
+        spouseItems.push({
+          person: sp,
+          role,
+          unionId: u.id,
+          unionStatus: u.status,
+        });
       }
     }
 
@@ -174,7 +238,7 @@ export function MemberDetailView({
       { title: "Anak", items: childItems },
     ];
     return groups.filter((g) => g.items.length > 0);
-  }, [persons, unions, parentChild, person.id, kinshipLocale]);
+  }, [persons, unions, parentChild, person, kinshipLocale]);
 
   const lifespanLong = formatLifespan(person, { long: true });
   const waUrl = person.phone ? formatWhatsAppUrl(person.phone) : null;
@@ -365,26 +429,66 @@ export function MemberDetailView({
               </h3>
               <div className="flex flex-col divide-y divide-font/[0.08]">
                 {group.items.map((rel, idx) => (
-                  <button
+                  <div
                     key={`${rel.person.id}-${rel.role}-${idx}`}
-                    type="button"
-                    onClick={() => onSelectPerson(rel.person.id)}
-                    className="min-h-[46px] w-full py-2 flex items-center justify-between gap-2 hover:bg-font/[0.03] -mx-2 px-2 rounded-[8px] transition-colors text-left"
+                    className="flex flex-col py-1"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <MemberAvatar
-                        fullName={rel.person.fullName}
-                        photoUrl={rel.person.photoUrl}
-                        size="sm"
-                      />
-                      <span className="font-display-editorial text-[15px] text-font truncate">
-                        {rel.person.fullName}
+                    <button
+                      type="button"
+                      onClick={() => onSelectPerson(rel.person.id)}
+                      className="min-h-[46px] w-full py-1.5 flex items-center justify-between gap-2 hover:bg-font/[0.03] -mx-2 px-2 rounded-[8px] transition-colors text-left"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <MemberAvatar
+                          fullName={rel.person.fullName}
+                          photoUrl={rel.person.photoUrl}
+                          size="sm"
+                        />
+                        <span className="font-display-editorial text-[15px] text-font truncate">
+                          {rel.person.fullName}
+                        </span>
+                      </div>
+                      <span className="text-[13px] text-on-surface-subtle shrink-0">
+                        {rel.role}
                       </span>
-                    </div>
-                    <span className="text-[13px] text-on-surface-subtle shrink-0">
-                      {rel.role}
-                    </span>
-                  </button>
+                    </button>
+
+                    {rel.unionId && rel.unionStatus && (
+                      <div
+                        role="group"
+                        aria-label={`Status pernikahan dengan ${rel.person.fullName}`}
+                        className="flex items-center gap-1.5 pl-[42px] pb-1.5 pt-0.5"
+                      >
+                        {UNION_STATUS_OPTIONS.map((opt) => {
+                          const active = rel.unionStatus === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              disabled={isOffline || updatingUnionId === rel.unionId}
+                              aria-pressed={active}
+                              onClick={() => {
+                                if (!active && rel.unionId) {
+                                  void handleUnionStatusChange(
+                                    rel.unionId,
+                                    opt.value,
+                                    rel.person.fullName
+                                  );
+                                }
+                              }}
+                              className={`min-h-[28px] px-2.5 rounded-[6px] border text-[11.5px] font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                                active
+                                  ? "bg-secondary text-on-secondary border-secondary"
+                                  : "bg-btn-surface text-on-surface-muted border-font/12 hover:text-font hover:bg-btn-hover"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             </section>
