@@ -92,10 +92,12 @@ function UnionNodeComponent({ data }: NodeProps<UnionFlowNode>) {
               : "Lipat cabang keluarga"
           }
           title={isCollapsed ? `Buka cabang (+${hiddenCount})` : "Lipat cabang"}
-          className={`nodrag nopan pointer-events-auto absolute top-[18px] left-1/2 -translate-x-1/2 z-30 min-w-[20px] h-[18px] px-1 rounded-[4px] border text-[10.5px] font-semibold leading-none inline-flex items-center justify-center transition-colors cursor-pointer ${
+          className={`nodrag nopan pointer-events-auto absolute top-[18px] left-1/2 -translate-x-1/2 z-30 min-w-[20px] h-[18px] px-1 rounded-[4px] border text-[10.5px] font-semibold leading-none items-center justify-center transition-colors cursor-pointer ${
             isCollapsed
-              ? "bg-secondary text-on-secondary border-secondary hover:opacity-90"
-              : "bg-primary text-on-surface-muted border-font/18 hover:border-secondary hover:text-secondary"
+              ? "inline-flex bg-secondary text-on-secondary border-secondary hover:opacity-90"
+              : isActive
+              ? "inline-flex bg-primary text-on-surface-muted border-font/18 hover:border-secondary hover:text-secondary"
+              : "hidden md:inline-flex bg-primary text-on-surface-muted border-font/18 hover:border-secondary hover:text-secondary"
           }`}
         >
           {isCollapsed ? `+${hiddenCount}` : "−"}

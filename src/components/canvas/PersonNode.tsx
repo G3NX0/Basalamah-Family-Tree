@@ -94,7 +94,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
         e.stopPropagation();
         onQuickAdd(person.id, relation);
       }}
-      className={`nodrag nopan absolute ${posClass} w-11 h-11 flex items-center justify-center z-20 transition-opacity duration-150 ${
+      className={`nodrag nopan absolute ${posClass} hidden md:flex w-11 h-11 items-center justify-center z-20 transition-opacity duration-150 ${
         isSelected
           ? "opacity-100 pointer-events-auto"
           : "opacity-0 pointer-events-none group-hover/node:opacity-100 group-hover/node:pointer-events-auto focus:opacity-100 focus:pointer-events-auto"

@@ -120,6 +120,7 @@ interface FamilyStoreState {
   closePinModal: () => void;
   triggerViewerPicker: () => void;
   toggleUnionCollapse: (unionId: string) => void;
+  setCollapsedUnionIds: (unionIds: string[]) => void;
   expandAllBranches: () => void;
   setHistoryOpen: (open: boolean) => void;
   setCompareOpen: (open: boolean) => void;
@@ -463,6 +464,7 @@ export const useFamilyStore = create<FamilyStoreState>((set, get) => ({
           : [...s.collapsedUnionIds, unionId],
       };
     }),
+  setCollapsedUnionIds: (collapsedUnionIds) => set({ collapsedUnionIds }),
   expandAllBranches: () => set({ collapsedUnionIds: [] }),
   setHistoryOpen: (historyOpen) => set({ historyOpen }),
   setCompareOpen: (compareOpen) => set({ compareOpen }),

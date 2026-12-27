@@ -18,6 +18,10 @@ import { IconPlus } from "@/components/icons/Icons";
 import { LAYOUT_CONSTANTS, STORAGE_KEYS } from "@/lib/constants/design-tokens";
 import { findKinship } from "@/lib/kinship/relationship-engine";
 import { computeCollapsedGraph } from "@/lib/layout/branch-collapse";
+import {
+  findPrimaryHubBranches,
+  isDescendantOfUnion,
+} from "@/lib/layout/hub-branches";
 import { type ComputedTreeLayout } from "@/lib/layout/tree-layout";
 import { computeTreeLayoutOffThread } from "@/lib/layout/tree-layout-client";
 import { useFamilyStore } from "@/store/use-family-store";
@@ -63,16 +67,51 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
   const openQuickAdd = useFamilyStore((s) => s.openQuickAdd);
   const collapsedUnionIds = useFamilyStore((s) => s.collapsedUnionIds);
   const toggleUnionCollapse = useFamilyStore((s) => s.toggleUnionCollapse);
+  const setCollapsedUnionIds = useFamilyStore((s) => s.setCollapsedUnionIds);
+  const expandAllBranches = useFamilyStore((s) => s.expandAllBranches);
   const compareHighlight = useFamilyStore((s) => s.compareHighlight);
 
   const [layout, setLayout] = useState<ComputedTreeLayout | null>(null);
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const hasInitialFit = useRef(false);
+  const hasInitialSmartCollapse = useRef(false);
 
   const graph = useMemo(
     () => ({ persons, unions, parentChild }),
     [persons, unions, parentChild]
   );
+
+  const hubBranches = useMemo(() => findPrimaryHubBranches(graph), [graph]);
+
+  // Smart default collapse (once on initial load) so 3-wife trees start readable instead of 7,600px wide.
+  useEffect(() => {
+    if (hasInitialSmartCollapse.current || hubBranches.length < 3) return;
+    hasInitialSmartCollapse.current = true;
+
+    let preferredUnionId: string | null = null;
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get("focus") || params.get("pov") || viewerPersonId;
+      if (targetId) {
+        const match = hubBranches.find((b) =>
+          isDescendantOfUnion(graph, b.unionId, targetId)
+        );
+        if (match) preferredUnionId = match.unionId;
+      }
+    }
+
+    if (!preferredUnionId) {
+      const largest = [...hubBranches].sort(
+        (a, b) => b.descendantCount - a.descendantCount
+      )[0];
+      preferredUnionId = largest.unionId;
+    }
+
+    const toCollapse = hubBranches
+      .filter((b) => b.unionId !== preferredUnionId)
+      .map((b) => b.unionId);
+    setCollapsedUnionIds(toCollapse);
+  }, [graph, hubBranches, viewerPersonId, setCollapsedUnionIds]);
 
   const { visibleGraph, hiddenCountByUnionId, childCountByUnionId } = useMemo(
     () => computeCollapsedGraph(graph, new Set(collapsedUnionIds)),
@@ -235,10 +274,24 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     }
   }, [layout, setCenter, setViewport, viewerPersonId]);
 
-  // Search Spotlight auto-pan with 220ms debounce
+  // Search Spotlight auto-pan with 220ms debounce + auto-expand if match sits inside a collapsed branch
   const activeMatchId = searchMatchIds[activeMatchIndex] ?? null;
   useEffect(() => {
-    if (!activeMatchId || !positionByPersonId.has(activeMatchId)) return;
+    if (!activeMatchId) return;
+    if (collapsedUnionIds.length > 0 && hubBranches.length > 0) {
+      const hiddenBranch = hubBranches.find(
+        (b) =>
+          collapsedUnionIds.includes(b.unionId) &&
+          isDescendantOfUnion(graph, b.unionId, activeMatchId)
+      );
+      if (hiddenBranch) {
+        setCollapsedUnionIds(
+          collapsedUnionIds.filter((id) => id !== hiddenBranch.unionId)
+        );
+        return;
+      }
+    }
+    if (!positionByPersonId.has(activeMatchId)) return;
     const timer = window.setTimeout(() => {
       const pos = positionByPersonId.get(activeMatchId);
       if (!pos) return;
@@ -250,16 +303,29 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
       );
     }, 220);
     return () => window.clearTimeout(timer);
-  }, [activeMatchId, positionByPersonId, setCenter]);
+  }, [activeMatchId, positionByPersonId, setCenter, collapsedUnionIds, hubBranches, graph, setCollapsedUnionIds]);
 
-  // External focus requests (Directory "Fokus" or Dock "Fokus")
+  // External focus requests (Directory "Fokus" or Dock "Fokus") + auto-expand if collapsed
   useEffect(() => {
     if (!focusRequest) return;
+    if (collapsedUnionIds.length > 0 && hubBranches.length > 0) {
+      const hiddenBranch = hubBranches.find(
+        (b) =>
+          collapsedUnionIds.includes(b.unionId) &&
+          isDescendantOfUnion(graph, b.unionId, focusRequest.personId)
+      );
+      if (hiddenBranch) {
+        setCollapsedUnionIds(
+          collapsedUnionIds.filter((id) => id !== hiddenBranch.unionId)
+        );
+        return;
+      }
+    }
     const timer = window.setTimeout(() => {
       focusPerson(focusRequest.personId);
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [focusRequest, focusPerson]);
+  }, [focusRequest, focusPerson, collapsedUnionIds, hubBranches, graph, setCollapsedUnionIds]);
 
   // Effective POV: manual lock if chosen, otherwise dynamically follows the clicked card.
   // When neither is set, NO kinship labels appear (clean default).
@@ -640,8 +706,91 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
     );
   }
 
+  const activeHubFilter = useMemo(() => {
+    if (hubBranches.length < 3) return null;
+    const openBranches = hubBranches.filter(
+      (b) => !collapsedUnionIds.includes(b.unionId)
+    );
+    if (openBranches.length === hubBranches.length) return "all";
+    if (openBranches.length === 1) return openBranches[0].unionId;
+    return "custom";
+  }, [hubBranches, collapsedUnionIds]);
+
+  const handleSelectHubBranch = useCallback(
+    (target: "all" | string) => {
+      if (target === "all") {
+        expandAllBranches();
+        return;
+      }
+      const toCollapse = hubBranches
+        .filter((b) => b.unionId !== target)
+        .map((b) => b.unionId);
+      setCollapsedUnionIds(toCollapse);
+      const selectedBranch = hubBranches.find((b) => b.unionId === target);
+      if (selectedBranch) {
+        window.setTimeout(() => {
+          focusPerson(selectedBranch.spouseId);
+        }, 220);
+      }
+    },
+    [expandAllBranches, hubBranches, setCollapsedUnionIds, focusPerson]
+  );
+
   return (
-    <div className="w-full h-full infinity-canvas-bg">
+    <div className="relative w-full h-full infinity-canvas-bg">
+      {hubBranches.length >= 3 && (
+        <div
+          role="group"
+          aria-label="Filter cabang istri"
+          className={`fixed bottom-[76px] lg:bottom-[82px] left-1/2 -translate-x-1/2 ${
+            selectedPersonId ? "lg:left-[calc(50%-188px)]" : ""
+          } z-20 max-w-[calc(100vw-24px)] overflow-x-auto no-scrollbar transition-all duration-200`}
+        >
+          <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-primary hud-whisper border border-font/14 whitespace-nowrap">
+            <button
+              type="button"
+              aria-pressed={activeHubFilter === "all"}
+              onClick={() => handleSelectHubBranch("all")}
+              className={`min-h-[34px] px-2.5 rounded-[7px] text-[12px] font-medium transition-colors cursor-pointer ${
+                activeHubFilter === "all"
+                  ? "bg-secondary text-on-secondary"
+                  : "text-on-surface-muted hover:text-font hover:bg-font/[0.06]"
+              }`}
+            >
+              Semua
+            </button>
+            {hubBranches.map((b) => {
+              const isSelected = activeHubFilter === b.unionId;
+              return (
+                <button
+                  key={b.unionId}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectHubBranch(b.unionId)}
+                  className={`min-h-[34px] px-2.5 rounded-[7px] text-[12px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    isSelected
+                      ? "bg-secondary text-on-secondary"
+                      : "text-on-surface-muted hover:text-font hover:bg-font/[0.06]"
+                  }`}
+                >
+                  <span>
+                    {b.orderLabel}
+                    <span className="hidden sm:inline"> · {b.shortSpouseName}</span>
+                  </span>
+                  <span
+                    className={`text-[10.5px] tabular-nums ${
+                      isSelected ? "text-on-secondary/75" : "text-on-surface-subtle"
+                    }`}
+                  >
+                    {b.directChildCount}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <ReactFlow
         className={theme}
         nodes={nodes}
