@@ -1,4 +1,3 @@
-import ELK from "elkjs/lib/elk.bundled.js";
 import { LAYOUT_CONSTANTS } from "@/lib/constants/design-tokens";
 import { computeGenerationRanks } from "@/lib/kinship/generation-rank";
 import { findPortalUnionIds } from "@/lib/layout/portal-unions";
@@ -36,8 +35,6 @@ export interface ComputedTreeLayout {
 
 const { NODE_WIDTH, NODE_HEIGHT, UNION_SIZE, COUPLE_GAP, LAYER_GAP, BRANCH_GAP, COMPONENT_GAP } =
   LAYOUT_CONSTANTS;
-
-const elk = new ELK();
 
 interface UnionCluster {
   id: string;
@@ -375,37 +372,134 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
   const clusterPositions = new Map<string, { x: number; y: number }>();
 
   if (mainClusters.length > 0) {
-    const elkGraph = {
-      id: "root",
-      layoutOptions: {
-        "elk.algorithm": "layered",
-        "elk.direction": "DOWN",
-        "elk.layered.spacing.nodeNodeBetweenLayers": String(LAYER_GAP),
-        "elk.spacing.nodeNode": String(BRANCH_GAP),
-        "elk.spacing.componentComponent": String(COMPONENT_GAP),
-        "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
-        "elk.layered.crossingMinimization.forceNodeModelOrder": "true",
-        "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-        "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
-      },
-      children: mainClusters.map((c) => ({
-        id: c.id,
-        width: c.width,
-        height: NODE_HEIGHT,
-      })),
-      edges: clusterEdges.filter(
-        (e) =>
-          mainClusters.some((c) => c.id === e.sources[0]) &&
-          mainClusters.some((c) => c.id === e.targets[0])
-      ),
+    // Deterministic strict-subtree genealogical layout:
+    // 1. Every couple's descendants occupy a contiguous, non-overlapping horizontal span
+    //    strictly beneath that couple (zero lines shooting across other families).
+    // 2. Every generation depth shares the exact same horizontal Y coordinate.
+    // 3. Multi-spouse order (Istri ke-1, ke-2, ke-3) and child birth order are preserved left-to-right.
+    const mainSet = new Set(mainClusters.map((c) => c.id));
+    const childClustersByParent = new Map<string, string[]>();
+    const hasParentCluster = new Set<string>();
+
+    for (const e of clusterEdges) {
+      const src = e.sources[0];
+      const tgt = e.targets[0];
+      if (!mainSet.has(src) || !mainSet.has(tgt) || src === tgt) continue;
+      if (hasParentCluster.has(tgt)) continue;
+      hasParentCluster.add(tgt);
+      const list = childClustersByParent.get(src) ?? [];
+      list.push(tgt);
+      childClustersByParent.set(src, list);
+    }
+
+    const roots = mainClusters
+      .map((c) => c.id)
+      .filter((cid) => !hasParentCluster.has(cid));
+
+    const rowHeight = NODE_HEIGHT + LAYER_GAP;
+    const SIBLING_GAP = BRANCH_GAP;
+    const SUBTREE_GAP = BRANCH_GAP + 40;
+
+    const subtreeWidth = new Map<string, number>();
+    const measuring = new Set<string>();
+
+    const gapBetween = (leftId: string, rightId: string): number => {
+      const hasSubLeft = (childClustersByParent.get(leftId) ?? []).length > 0;
+      const hasSubRight = (childClustersByParent.get(rightId) ?? []).length > 0;
+      return hasSubLeft || hasSubRight ? SUBTREE_GAP : SIBLING_GAP;
     };
 
-    const laidOut = await elk.layout(elkGraph);
-    for (const child of laidOut.children ?? []) {
-      clusterPositions.set(child.id, {
-        x: Math.round(child.x ?? 0),
-        y: Math.round(child.y ?? 0),
+    const measure = (cid: string): number => {
+      const cached = subtreeWidth.get(cid);
+      if (cached !== undefined) return cached;
+      const c = clusters.get(cid)!;
+      if (measuring.has(cid)) return c.width;
+      measuring.add(cid);
+
+      const kids = childClustersByParent.get(cid) ?? [];
+      let w = c.width;
+      if (kids.length > 0) {
+        let totalKidsW = 0;
+        for (let i = 0; i < kids.length; i++) {
+          totalKidsW += measure(kids[i]);
+          if (i < kids.length - 1) totalKidsW += gapBetween(kids[i], kids[i + 1]);
+        }
+        w = Math.max(c.width, totalKidsW);
+      }
+      subtreeWidth.set(cid, w);
+      measuring.delete(cid);
+      return w;
+    };
+
+    const placed = new Set<string>();
+    const place = (cid: string, leftX: number, depth: number) => {
+      if (placed.has(cid)) return;
+      placed.add(cid);
+      const c = clusters.get(cid)!;
+      const w = subtreeWidth.get(cid) ?? c.width;
+      const kids = childClustersByParent.get(cid) ?? [];
+      const y = depth * rowHeight;
+
+      if (kids.length === 0) {
+        clusterPositions.set(cid, {
+          x: Math.round(leftX + (w - c.width) / 2),
+          y,
+        });
+        return;
+      }
+
+      let totalKidsW = 0;
+      for (let i = 0; i < kids.length; i++) {
+        totalKidsW += subtreeWidth.get(kids[i]) ?? NODE_WIDTH;
+        if (i < kids.length - 1) totalKidsW += gapBetween(kids[i], kids[i + 1]);
+      }
+
+      let cursorX = leftX + (w - totalKidsW) / 2;
+      const kidCenters: number[] = [];
+      for (let i = 0; i < kids.length; i++) {
+        const kidId = kids[i];
+        const kw = subtreeWidth.get(kidId) ?? NODE_WIDTH;
+        place(kidId, cursorX, depth + 1);
+        const kp = clusterPositions.get(kidId);
+        const kc = clusters.get(kidId)!;
+        if (kp) kidCenters.push(kp.x + kc.width / 2);
+        cursorX += kw;
+        if (i < kids.length - 1) cursorX += gapBetween(kidId, kids[i + 1]);
+      }
+
+      const center =
+        kidCenters.length > 0
+          ? (kidCenters[0] + kidCenters[kidCenters.length - 1]) / 2
+          : leftX + w / 2;
+      clusterPositions.set(cid, {
+        x: Math.round(center - c.width / 2),
+        y,
       });
+    };
+
+    // Place roots sorted by largest subtree first (keeps primary lineage centered cleanly)
+    const orderedRoots = [...roots].sort((a, b) => {
+      const ra = clusters.get(a)?.rank ?? 0;
+      const rb = clusters.get(b)?.rank ?? 0;
+      if (ra !== rb) return ra - rb;
+      return measure(b) - measure(a);
+    });
+
+    let rootCursorX = 0;
+    for (const rootId of orderedRoots) {
+      const rw = measure(rootId);
+      const rootRank = clusters.get(rootId)?.rank ?? 0;
+      place(rootId, rootCursorX, rootRank);
+      rootCursorX += rw + COMPONENT_GAP;
+    }
+
+    // Safety net for any cycle-isolated cluster
+    for (const c of mainClusters) {
+      if (!clusterPositions.has(c.id)) {
+        const rw = measure(c.id);
+        place(c.id, rootCursorX, c.rank);
+        rootCursorX += rw + COMPONENT_GAP;
+      }
     }
   }
 
