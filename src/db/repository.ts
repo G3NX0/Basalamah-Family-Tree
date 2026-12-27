@@ -90,11 +90,10 @@ export async function getFullActiveGraph(): Promise<FamilyGraph> {
     return localGetActiveGraph();
   }
   const db = getDb();
-  const [personRows, unionRows, pcRows] = await Promise.all([
-    db.select().from(persons).where(isNull(persons.deletedAt)),
-    db.select().from(unions).where(isNull(unions.deletedAt)),
-    db.select().from(parentChild).where(isNull(parentChild.deletedAt)),
-  ]);
+  // Execute sequentially to avoid query pipelining mix-ups on Supabase Supavisor (port 6543, max: 1)
+  const personRows = await db.select().from(persons).where(isNull(persons.deletedAt));
+  const unionRows = await db.select().from(unions).where(isNull(unions.deletedAt));
+  const pcRows = await db.select().from(parentChild).where(isNull(parentChild.deletedAt));
   return {
     persons: personRows.map(mapPerson),
     unions: unionRows.map(mapUnion),
@@ -635,18 +634,16 @@ export async function getHistoryAndDeletedRepo(limit = 30): Promise<{
     return localGetHistoryAndDeleted(limit);
   }
   const db = getDb();
-  const [logRows, deletedRows] = await Promise.all([
-    db
-      .select()
-      .from(changeLogs)
-      .orderBy(desc(changeLogs.createdAt))
-      .limit(limit),
-    db
-      .select()
-      .from(persons)
-      .where(isNotNull(persons.deletedAt))
-      .orderBy(desc(persons.deletedAt)),
-  ]);
+  const logRows = await db
+    .select()
+    .from(changeLogs)
+    .orderBy(desc(changeLogs.createdAt))
+    .limit(limit);
+  const deletedRows = await db
+    .select()
+    .from(persons)
+    .where(isNotNull(persons.deletedAt))
+    .orderBy(desc(persons.deletedAt));
 
   const logs: ChangeLogRecord[] = logRows.map((row) => ({
     id: row.id,
