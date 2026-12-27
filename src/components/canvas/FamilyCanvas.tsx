@@ -396,6 +396,7 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
           isInKinshipPath: pathPersonSet.has(p.id),
           isViewer: !isGhost && activePovId === p.id,
           kinshipLabel: kinshipLabelsByPersonId.get(p.id) ?? null,
+          spouseOrderLabel: item.spouseOrderLabel,
           isCompactZoom,
           isGhost,
           portalLinks: isGhost ? [] : (portalLinksByPersonId.get(p.id) ?? []),
@@ -485,7 +486,32 @@ function FamilyCanvasInner({ onZoomChange, onControlsReady }: CanvasInnerProps) 
         Boolean(u.partner2Id && searchMatchSet.has(u.partner2Id));
       const isDimmed = isSearchActive && !touchesMatch;
 
-      if (p1 && p2 && p2Key) {
+      if (uItem.isTieredSpouse && p1 && p2 && p2Key) {
+        // Hub person sits on the row above the spouse; spouse heads their own branch below.
+        const hubIsTop = p1.y <= p2.y;
+        const hubId = hubIsTop ? u.partner1Id : p2Key;
+        const spouseId = hubIsTop ? p2Key : u.partner1Id;
+        out.push({
+          id: `e-m1:${u.id}`,
+          type: "lineage",
+          source: hubId,
+          sourceHandle: "bottom",
+          target: spouseId,
+          targetHandle: "top",
+          zIndex: isActive ? 10 : 1,
+          data: { isActive, isDimmed, isDashed, kind: "marriage" },
+        });
+        out.push({
+          id: `e-m2:${u.id}`,
+          type: "lineage",
+          source: spouseId,
+          sourceHandle: "bottom",
+          target: `union:${u.id}`,
+          targetHandle: "top",
+          zIndex: isActive ? 10 : 1,
+          data: { isActive, isDimmed, isDashed: false, kind: "marriage" },
+        });
+      } else if (p1 && p2 && p2Key) {
         const p1Left = p1.x <= p2.x;
         const leftId = p1Left ? u.partner1Id : p2Key;
         const rightId = p1Left ? p2Key : u.partner1Id;

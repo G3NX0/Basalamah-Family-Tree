@@ -15,6 +15,7 @@ export interface PositionedPerson {
   generationRank: number;
   isGhost?: boolean;
   mirrorFromUnionId?: string;
+  spouseOrderLabel?: string;
 }
 
 export interface PositionedUnion {
@@ -23,6 +24,7 @@ export interface PositionedUnion {
   y: number;
   size: number;
   isPair: boolean;
+  isTieredSpouse?: boolean;
 }
 
 export interface ComputedTreeLayout {
@@ -84,6 +86,10 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
   const personToCluster = new Map<string, string>();
   const clusters = new Map<string, UnionCluster>();
   const visited = new Set<string>();
+  const tieredHubEdges: Array<{ id: string; sources: string[]; targets: string[] }> = [];
+  const tieredUnionIds = new Set<string>();
+  const tieredSpouseLabels = new Map<string, string>();
+  const tieredUnionOwnerCluster = new Map<string, string>();
 
   for (const person of [...graph.persons].sort(compareByBirthDate)) {
     if (visited.has(person.id)) continue;
@@ -101,6 +107,100 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
           queue.push(next);
         }
       }
+    }
+
+    // Check if this spouse group has a hub person with >= 3 partners (e.g. polygamy).
+    // Placing 4+ cards in one horizontal row causes union rings to overlap middle spouses,
+    // so we split into a clean tiered layout: hub on top row, each spouse heading their own branch below.
+    const hubCandidate =
+      groupIds.length >= 4
+        ? groupIds
+            .map((id) => ({ id, deg: spouseAdj.get(id)?.size ?? 0 }))
+            .sort((a, b) => b.deg - a.deg)[0]
+        : null;
+
+    if (hubCandidate && hubCandidate.deg >= 3) {
+      const hubId = hubCandidate.id;
+      const hubPerson = personById.get(hubId)!;
+      const hubClusterId = `cluster:${hubId}`;
+      const hubMemberOffsets = new Map<string, number>([[hubId, 0]]);
+      clusters.set(hubClusterId, {
+        id: hubClusterId,
+        members: [{ nodeId: hubId, person: hubPerson }],
+        unions: [],
+        rank: ranks.get(hubId) ?? 0,
+        width: NODE_WIDTH,
+        memberOffsets: hubMemberOffsets,
+        unionOffsets: new Map(),
+      });
+      personToCluster.set(hubId, hubClusterId);
+
+      // Preserve exact union insertion order so Wife 1, Wife 2, Wife 3 render left-to-right
+      const hubUnions = graph.unions.filter(
+        (u) =>
+          u.partner2Id &&
+          !portalUnionSet.has(u.id) &&
+          (u.partner1Id === hubId || u.partner2Id === hubId) &&
+          personById.has(u.partner1Id) &&
+          personById.has(u.partner2Id)
+      );
+
+      const handledIds = new Set<string>([hubId]);
+      hubUnions.forEach((u, idx) => {
+        const spouseId = u.partner1Id === hubId ? u.partner2Id! : u.partner1Id;
+        if (handledIds.has(spouseId)) return;
+        handledIds.add(spouseId);
+
+        const spouse = personById.get(spouseId)!;
+        const spouseClusterId = `cluster:${spouseId}`;
+        const spouseRole =
+          spouse.gender === "F"
+            ? "Istri"
+            : spouse.gender === "M"
+            ? "Suami"
+            : "Pasangan";
+        tieredSpouseLabels.set(spouseId, `${spouseRole} ke-${idx + 1}`);
+        tieredUnionIds.add(u.id);
+        tieredUnionOwnerCluster.set(u.id, spouseClusterId);
+
+        const spouseMemberOffsets = new Map<string, number>([[spouseId, 0]]);
+        const spouseUnionOffsets = new Map<string, number>([
+          [u.id, NODE_WIDTH / 2 - UNION_SIZE / 2],
+        ]);
+        clusters.set(spouseClusterId, {
+          id: spouseClusterId,
+          members: [{ nodeId: spouseId, person: spouse }],
+          unions: [u],
+          rank: (ranks.get(hubId) ?? 0) + 1,
+          width: NODE_WIDTH,
+          memberOffsets: spouseMemberOffsets,
+          unionOffsets: spouseUnionOffsets,
+        });
+        personToCluster.set(spouseId, spouseClusterId);
+        tieredHubEdges.push({
+          id: `edge:hub-${hubClusterId}->${spouseClusterId}`,
+          sources: [hubClusterId],
+          targets: [spouseClusterId],
+        });
+      });
+
+      // Handle any remaining members in the component safely as single clusters
+      for (const remId of groupIds) {
+        if (handledIds.has(remId)) continue;
+        const remPerson = personById.get(remId)!;
+        const remClusterId = `cluster:${remId}`;
+        clusters.set(remClusterId, {
+          id: remClusterId,
+          members: [{ nodeId: remId, person: remPerson }],
+          unions: [],
+          rank: ranks.get(remId) ?? 0,
+          width: NODE_WIDTH,
+          memberOffsets: new Map([[remId, 0]]),
+          unionOffsets: new Map(),
+        });
+        personToCluster.set(remId, remClusterId);
+      }
+      continue;
     }
 
     // Order members in the cluster so remarriage central person sits in the middle,
@@ -223,14 +323,23 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
   });
 
   // Build ELK graph over Couple Clusters
-  const clusterEdges: Array<{ id: string; sources: string[]; targets: string[] }> = [];
-  const seenEdgePairs = new Set<string>();
+  const clusterEdges: Array<{ id: string; sources: string[]; targets: string[] }> = [
+    ...tieredHubEdges,
+  ];
+  const seenEdgePairs = new Set<string>(
+    tieredHubEdges.map((e) => `${e.sources[0]}->${e.targets[0]}`)
+  );
   const connectedClusterIds = new Set<string>();
+  for (const e of tieredHubEdges) {
+    connectedClusterIds.add(e.sources[0]);
+    connectedClusterIds.add(e.targets[0]);
+  }
 
   for (const pc of sortedPc) {
     const union = unionById.get(pc.unionId);
     if (!union) continue;
-    const srcCluster = personToCluster.get(union.partner1Id);
+    const srcCluster =
+      tieredUnionOwnerCluster.get(union.id) ?? personToCluster.get(union.partner1Id);
     const tgtCluster = personToCluster.get(pc.childId);
     if (!srcCluster || !tgtCluster || srcCluster === tgtCluster) continue;
     const key = `${srcCluster}->${tgtCluster}`;
@@ -329,6 +438,7 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
         generationRank: ranks.get(member.person.id) ?? 0,
         isGhost: member.isGhost,
         mirrorFromUnionId: member.unionId,
+        spouseOrderLabel: member.isGhost ? undefined : tieredSpouseLabels.get(member.person.id),
       });
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);
@@ -337,15 +447,20 @@ export async function computeTreeLayout(graph: FamilyGraph): Promise<ComputedTre
     }
 
     for (const union of cluster.unions) {
+      const isTieredSpouse = tieredUnionIds.has(union.id);
       const isPair = Boolean(union.partner2Id && personById.has(union.partner2Id));
       const ux = base.x + (cluster.unionOffsets.get(union.id) ?? NODE_WIDTH / 2 - UNION_SIZE / 2);
-      const uy = isPair ? base.y + NODE_HEIGHT / 2 - UNION_SIZE / 2 : base.y + NODE_HEIGHT - UNION_SIZE / 2;
+      const uy =
+        isPair && !isTieredSpouse
+          ? base.y + NODE_HEIGHT / 2 - UNION_SIZE / 2
+          : base.y + NODE_HEIGHT - UNION_SIZE / 2;
       positionedUnions.push({
         union,
         x: ux,
         y: uy,
         size: UNION_SIZE,
         isPair,
+        isTieredSpouse,
       });
     }
   }

@@ -24,6 +24,7 @@ export interface PersonNodeData extends Record<string, unknown> {
   isInKinshipPath: boolean;
   isViewer: boolean;
   kinshipLabel: string | null;
+  spouseOrderLabel?: string;
   isCompactZoom: boolean;
   isGhost?: boolean;
   portalLinks: PortalSpouseLink[];
@@ -45,6 +46,7 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     isInKinshipPath,
     isViewer,
     kinshipLabel,
+    spouseOrderLabel,
     isCompactZoom,
     isGhost = false,
     portalLinks,
@@ -110,7 +112,11 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
     </button>
   );
 
-  const badgeText = isGhost ? "Pasangan ↗" : isViewer ? "Anda" : kinshipLabel;
+  const badgeText = isGhost
+    ? "Pasangan ↗"
+    : isViewer
+    ? "Anda"
+    : kinshipLabel ?? spouseOrderLabel ?? null;
   const hasTopBadge = Boolean(badgeText && !isDimmed);
   const hasBottomPortal = !isGhost && portalLinks.length > 0 && !isDimmed && !isCompactZoom;
 
