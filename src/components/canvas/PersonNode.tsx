@@ -111,6 +111,8 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
   );
 
   const badgeText = isGhost ? "Pasangan ↗" : isViewer ? "Anda" : kinshipLabel;
+  const hasTopBadge = Boolean(badgeText && !isDimmed);
+  const hasBottomPortal = !isGhost && portalLinks.length > 0 && !isDimmed && !isCompactZoom;
 
   return (
     <div
@@ -211,9 +213,21 @@ function PersonNodeComponent({ data }: NodeProps<PersonFlowNode>) {
       {/* Contextual '+' quick-add handles (44x44px touch target, hidden on ghost mirror cards) */}
       {!isDimmed && !isGhost && (
         <>
-          {quickAddBtn("parent", "Tambah Orang Tua", "-top-6 left-1/2 -translate-x-1/2")}
+          {quickAddBtn(
+            "parent",
+            "Tambah Orang Tua",
+            hasTopBadge
+              ? "-top-[48px] left-1/2 -translate-x-1/2"
+              : "-top-6 left-1/2 -translate-x-1/2"
+          )}
           {quickAddBtn("spouse", "Tambah Pasangan", "top-1/2 -right-6 -translate-y-1/2")}
-          {quickAddBtn("child", "Tambah Anak", "-bottom-6 left-1/2 -translate-x-1/2")}
+          {quickAddBtn(
+            "child",
+            "Tambah Anak",
+            hasBottomPortal
+              ? "-bottom-[66px] left-1/2 -translate-x-1/2"
+              : "-bottom-6 left-1/2 -translate-x-1/2"
+          )}
         </>
       )}
     </div>
