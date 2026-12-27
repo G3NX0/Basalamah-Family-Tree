@@ -135,6 +135,7 @@ export function createSeedData(): LocalDbFile {
     // Cross-family cousin marriages
     { id: id("113"), partner1Id: id("43"), partner2Id: id("33"), status: "WIDOWED", marriageYear: null, version: 1, createdAt: now, updatedAt: now, deletedAt: null },
     { id: id("114"), partner1Id: id("44"), partner2Id: id("42"), status: "MARRIED", marriageYear: null, version: 1, createdAt: now, updatedAt: now, deletedAt: null },
+    { id: id("115"), partner1Id: id("12"), partner2Id: id("11"), status: "WIDOWED", marriageYear: null, version: 1, createdAt: now, updatedAt: now, deletedAt: null },
   ];
 
   const parentChild: ParentChildRecord[] = [

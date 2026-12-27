@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { IconUpload } from "@/components/icons/Icons";
 import { MemberAvatar } from "@/components/shared/MemberAvatar";
 import { uploadMemberPhoto } from "@/lib/utils/upload-photo";
+import { useFamilyStore } from "@/store/use-family-store";
 import type { Gender, PersonRecord } from "@/types/family";
 
 export interface PersonFormValues {
@@ -58,6 +59,7 @@ export function MemberQuickEditForm({
   onCancel,
 }: MemberQuickEditFormProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const openPinModal = useFamilyStore((s) => s.openPinModal);
 
   const [fullName, setFullName] = useState(initial?.fullName ?? "");
   const [nickname, setNickname] = useState(initial?.nickname ?? "");
@@ -101,7 +103,13 @@ export function MemberQuickEditForm({
       const url = await uploadMemberPhoto(file);
       setPhotoUrl(url);
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Gagal mengunggah foto.");
+      const msg = err instanceof Error ? err.message : "Gagal mengunggah foto.";
+      if (msg === "PIN_REQUIRED") {
+        openPinModal();
+        setUploadError("Masukkan kode keluarga terlebih dahulu untuk mengunggah foto.");
+      } else {
+        setUploadError(msg);
+      }
     } finally {
       setUploading(false);
       e.target.value = "";

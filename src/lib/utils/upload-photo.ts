@@ -1,36 +1,24 @@
 import { compressImageToWebP } from "./image-compress";
 
 export async function uploadMemberPhoto(file: File): Promise<string> {
-  const compressed = await compressImageToWebP(file, 400, 0.82);
+  const compressed = await compressImageToWebP(file, 640, 0.84);
+  const ext = compressed.type === "image/jpeg" ? "jpg" : "webp";
+  const form = new FormData();
+  form.append("file", new File([compressed], `avatar.${ext}`, { type: compressed.type || "image/webp" }));
 
-  const metaRes = await fetch("/api/upload-url", {
+  const res = await fetch("/api/upload-photo", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contentType: compressed.type || "image/webp",
-      size: compressed.size,
-    }),
+    body: form,
   });
 
-  const meta = (await metaRes.json()) as {
-    uploadUrl?: string;
+  const data = (await res.json().catch(() => ({}))) as {
     publicUrl?: string;
     error?: string;
   };
 
-  if (!metaRes.ok || !meta.uploadUrl || !meta.publicUrl) {
-    throw new Error(meta.error || "Gagal menyiapkan tautan unggah foto.");
+  if (!res.ok || !data.publicUrl) {
+    throw new Error(data.error || "Gagal mengunggah foto. Coba lagi.");
   }
 
-  const putRes = await fetch(meta.uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": compressed.type || "image/webp" },
-    body: compressed,
-  });
-
-  if (!putRes.ok) {
-    throw new Error("Gagal mengunggah foto. Coba lagi.");
-  }
-
-  return meta.publicUrl;
+  return data.publicUrl;
 }

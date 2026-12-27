@@ -41,7 +41,7 @@ export function MemberAvatar({
         loading="lazy"
         decoding="async"
         onError={() => setFailed(true)}
-        className={`${spec.cls} rounded-full object-cover border border-font/12 shrink-0 bg-surface-subtle ${className}`}
+        className={`${spec.cls} rounded-full object-cover object-top border border-font/12 shrink-0 bg-surface-subtle ${className}`}
       />
     );
   }
